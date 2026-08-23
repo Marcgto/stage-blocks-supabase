@@ -5,8 +5,8 @@
 
 export const buttons = {
   height: '40px',
-  paddingVertical: '1px',
-  paddingHorizontal: '16px',
+  paddingVertical: '0px',
+  paddingHorizontal: '8px',
   borderRadius: '4px',
   minWidth: '60px',
 };
