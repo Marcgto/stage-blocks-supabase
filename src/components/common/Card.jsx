@@ -15,7 +15,7 @@ const Card = ({
         backgroundColor: colors.cardBg,
         border: borders.card,
         borderRadius: borders.radius.card,
-        padding: spacing.lg,
+        padding: '16px',
         cursor: onClick ? 'pointer' : 'default',
         transition: 'all 0.2s ease',
         boxShadow: borders.subtle,

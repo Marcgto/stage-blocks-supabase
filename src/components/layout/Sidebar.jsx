@@ -68,7 +68,7 @@ const Sidebar = ({ items = [], onMenuItemClick = () => {} }) => {
 
   const handleSubmenuClick = (subitem) => {
     navigate(subitem.path)
-    setActiveMenu(subitem.label) // Only set active menu when navigating to submenu
+    setActiveMenu(subitem.label) // Set active menu when navigating to submenu
     onMenuItemClick() // Close mobile menu on navigation
   }
 

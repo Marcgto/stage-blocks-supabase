@@ -5,10 +5,10 @@
 
 export const buttons = {
   height: '40px',
-  paddingVertical: '6px',
+  paddingVertical: '1px',
   paddingHorizontal: '16px',
   borderRadius: '4px',
-  minWidth: '100px',
+  minWidth: '60px',
 };
 
 export const inputs = {
@@ -71,7 +71,7 @@ export const cards = {
 };
 
 export const pages = {
-  maxWidth: '1200px',
+  maxWidth: '1400px',
   paddingMobile: '12px',
   paddingDesktop: '32px',
   marginH: '0 auto',
@@ -111,11 +111,11 @@ export const colors = {
 
   // BREADCRUMBS
   breadcrumbActive: '#A0696B',   // Active breadcrumb (current page)
-  breadcrumbInactive: '#888888', // Inactive breadcrumb (links)
+  breadcrumbInactive: '#656565', // Inactive breadcrumb (links) - CHANGED from #888888
 
   // SUBHEADER
   subheaderTextActive: '#A0696B',   // Active tab text (sidebar burgundy)
-  subheaderTextInactive: '#656565', // Inactive tab text (muted gray)
+  subheaderTextInactive: '#656565', // Inactive tab text (muted gray) - CHANGED from #888888
   subheaderBorder: '#A0696B',       // Active tab underline (sidebar burgundy)
 
   // NEW BURGUNDY PALETTE (for SubHeader, cards, blocks)
@@ -130,7 +130,7 @@ export const colors = {
 
   // TEXT
   textPrimary: '#333333',      // Main text color
-  textMuted: '#888888',        // Muted/secondary text
+  textMuted: '#656565',        // Muted/secondary text - CHANGED from #888888
   textDisabled: '#CCCCCC',     // Disabled text
 
   // BUTTONS & ACCENTS
@@ -222,6 +222,13 @@ export const shadows = {
   hover: '0 2px 6px rgba(0, 0, 0, 0.15)',
 };
 
+export const removeButton = {
+  size: '24px',
+  color: '#A0696B',
+  position: { top: '0', right: '-10px' },
+  icon: 'CircleX', // Lucide icon name
+};
+
 export const components = {
   card: {
     width: '100%', maxWidth: '350px', minHeight: '140px',
@@ -242,7 +249,8 @@ export const responsive = {
 
 export const crewRoles = [
   'Director', 'Assistant Director', 'Stage Manager', 'Costume Designer',
-  'Lighting Technician', 'Sound Technician', 'Musician', 'Technician', 'Other',
+  'Set Designer', 'Lighting Technician', 'Sound Technician', 'Musician',
+  'Vocal Coach', 'Props Master', 'Makeup Artist', 'Choreographer', 'Other',
 ];
 
-export default { colors, castColors, buttons, inputs, cards, pages, fonts, spacing, typography, borders, shadows, components, responsive, crewRoles };
+export default { colors, castColors, buttons, inputs, cards, pages, fonts, spacing, typography, borders, shadows, removeButton, components, responsive, crewRoles };

@@ -1,18 +1,36 @@
 import React, { useState, useEffect } from 'react'
-import { useAppContext } from '../components/common/PageWrapper'
-import { colors, spacing, typography } from '../designTokens'
+import { useNavigate } from 'react-router-dom'
+import { colors, cards, spacing, typography } from '../designTokens'
 import Card from '../components/common/Card'
+import CardHeader from '../components/common/CardHeader'
+import Button from '../components/common/Button'
+import Modal from '../components/common/Modal'
+import CreateUserForm from '../components/common/CreateUserForm'
+import ItemRow from '../components/common/ItemRow'
+import PageTemplate from '../components/layout/PageTemplate'
 import { supabase } from '../lib/supabase'
 
 const CastCrewPage = ({ currentProject }) => {
-  const { user } = useAppContext()
+  const navigate = useNavigate()
   const [members, setMembers] = useState([])
-  const [memberName, setMemberName] = useState('')
-  const [memberEmail, setMemberEmail] = useState('')
-  const [memberError, setMemberError] = useState('')
-  const [memberSuccess, setMemberSuccess] = useState('')
   const [loading, setLoading] = useState(true)
-  const [deleteConfirmMember, setDeleteConfirmMember] = useState(null)
+  const [error, setError] = useState('')
+  const [success, setSuccess] = useState('')
+  const [windowWidth, setWindowWidth] = useState(typeof window !== 'undefined' ? window.innerWidth : 1024)
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false)
+  const [editingMember, setEditingMember] = useState(null)
+  const [sendAllConfirmOpen, setSendAllConfirmOpen] = useState(false)
+
+  const isMobile = windowWidth < 1024
+
+  useEffect(() => {
+    const handleResize = () => {
+      setWindowWidth(window.innerWidth)
+    }
+    window.addEventListener('resize', handleResize)
+    return () => window.removeEventListener('resize', handleResize)
+  }, [])
 
   useEffect(() => {
     if (currentProject) {
@@ -25,220 +43,363 @@ const CastCrewPage = ({ currentProject }) => {
   const fetchMembers = async () => {
     try {
       setLoading(true)
-      const { data, error } = await supabase
+      const { data, error: fetchError } = await supabase
         .from('project_members')
         .select('*')
         .eq('project_id', currentProject.id)
         .order('created_at', { ascending: false })
 
-      if (error) throw error
+      if (fetchError) throw fetchError
       setMembers(data || [])
-      setMemberError('')
+      setError('')
     } catch (err) {
       console.error('Error fetching members:', err)
-      setMemberError('Failed to load members')
+      setError('Failed to load members')
     } finally {
       setLoading(false)
     }
   }
 
-  const handleAddMember = async (e) => {
-    e.preventDefault()
+  const handleCreateSuccess = async (newMember) => {
+    setIsCreateModalOpen(false)
+    await fetchMembers()
+    setSuccess('Member added successfully!')
+    setTimeout(() => setSuccess(''), 3000)
+  }
 
-    if (!memberName.trim() || !memberEmail.trim()) {
-      setMemberError('Please enter both name and email')
-      return
+  const handleEditClick = (member) => {
+    setEditingMember(member)
+    setIsEditModalOpen(true)
+  }
+
+  const handleEditSuccess = async (updatedMember, action) => {
+    setIsEditModalOpen(false)
+    setEditingMember(null)
+    await fetchMembers()
+    if (action === 'deleted') {
+      setSuccess('Member removed successfully!')
+    } else {
+      setSuccess('Member updated successfully!')
     }
+    setTimeout(() => setSuccess(''), 3000)
+  }
 
+  const handleSendAllInvites = async () => {
     try {
-      setMemberError('')
-      setMemberSuccess('')
+      setLoading(true)
 
-      // TODO: Implement invite system - for now just add to project_members
-      const { data, error } = await supabase
-        .from('project_members')
-        .insert([{
-          project_id: currentProject.id,
-          user_id: user?.id,
-          role: 'cast',
-          invited_by: user?.id,
-          invited_at: new Date().toISOString(),
-        }])
-        .select()
+      // Get all members with status 'not_invited' or 'invite_pending'
+      const membersToInvite = members.filter(m => 
+        m.status === 'not_invited' || m.status === 'invite_pending'
+      )
 
-      if (error) throw error
+      if (membersToInvite.length === 0) {
+        setError('All members who can be invited have already been invited or have joined')
+        setTimeout(() => setError(''), 3000)
+        setSendAllConfirmOpen(false)
+        return
+      }
 
-      setMemberName('')
-      setMemberEmail('')
-      setMemberSuccess('Member added!')
+      // Update each member: status = accepted, invited_at and accepted_at = now
+      const now = new Date().toISOString()
+      const updatePromises = membersToInvite.map(member =>
+        supabase
+          .from('project_members')
+          .update({
+            status: 'accepted',
+            invited_at: now,
+            accepted_at: now,
+          })
+          .eq('id', member.id)
+      )
+
+      await Promise.all(updatePromises)
+
+      setSendAllConfirmOpen(false)
       await fetchMembers()
-
-      setTimeout(() => setMemberSuccess(''), 3000)
+      setSuccess(`Invitations sent to ${membersToInvite.length} member${membersToInvite.length > 1 ? 's' : ''}!`)
+      setTimeout(() => setSuccess(''), 3000)
     } catch (err) {
-      console.error('Error adding member:', err)
-      setMemberError('Failed to add member')
+      console.error('Error sending invites:', err)
+      setError('Failed to send invitations')
+    } finally {
+      setLoading(false)
     }
   }
 
-  const handleDeleteMember = async (memberId) => {
-    try {
-      const { error } = await supabase
-        .from('project_members')
-        .delete()
-        .eq('id', memberId)
+  // Helper: Get role chips display
+  const getRoleChips = (member) => {
+    const chips = []
 
-      if (error) throw error
+    if (member.tags?.includes('cast')) {
+      chips.push({ label: 'Cast', key: 'cast' })
+    }
 
-      setDeleteConfirmMember(null)
-      setMemberSuccess('Member removed')
-      await fetchMembers()
+    member.tags?.forEach(tag => {
+      if (tag.startsWith('crew:')) {
+        const role = tag.replace('crew:', '')
+        chips.push({ label: `Crew: ${role}`, key: `crew-${role}` })
+      }
+    })
 
-      setTimeout(() => setMemberSuccess(''), 3000)
-    } catch (err) {
-      console.error('Error deleting member:', err)
-      setMemberError('Failed to remove member')
+    if (member.tags?.includes('project_manager')) {
+      chips.push({ label: 'Project Manager', key: 'pm' })
+    }
+
+    return chips
+  }
+
+  // Helper: Get name chip color
+  const getNameChipColor = (member) => {
+    if (member.tags?.includes('cast') && member.cast_color) {
+      return member.cast_color
+    }
+    if (member.tags?.some(t => t.startsWith('crew:'))) {
+      return '#5A2020' // Burgundy for crew
+    }
+    if (member.tags?.includes('project_manager')) {
+      return '#000000' // Black for PM
+    }
+    return colors.textMuted
+  }
+
+  // Helper: Get status color
+  const getStatusColor = (status) => {
+    switch (status) {
+      case 'invite_pending':
+        return '#4B8FDC' // Blue
+      case 'accepted':
+        return '#3FA896' // Green/Teal
+      case 'declined':
+        return '#DC4B4B' // Red
+      default:
+        return colors.textMuted
     }
   }
+
+  // Helper: Get status label
+  const getStatusLabel = (status) => {
+    switch (status) {
+      case 'invite_pending':
+        return 'Invited'
+      case 'accepted':
+        return 'Joined'
+      case 'declined':
+        return 'Refused'
+      default:
+        return 'Not Invited'
+    }
+  }
+
+  // Filter members by cast/crew
+  const castMembers = members.filter(m => m.tags?.includes('cast'))
+  const crewMembers = members.filter(m => m.tags?.some(t => t.startsWith('crew:')))
 
   if (!currentProject) {
     return (
-      <Card style={{ padding: spacing.lg }}>
-        <p style={{ color: colors.textPrimary }}>No project loaded. Go to Projects to load one.</p>
-      </Card>
+      <PageTemplate errorMessage="No project loaded. Go to Projects to load one." />
     )
   }
 
   return (
-    <div style={{ maxWidth: '800px', margin: '0 auto' }}>
-        <h1 style={{ color: colors.textPrimary, marginBottom: spacing.lg }}>Cast & Crew</h1>
+    <PageTemplate 
+      errorMessage={error}
+      successMessage={success}
+      isLoading={loading}
+    >
+      {/* Add Member Button */}
+      <div style={{ marginBottom: cards.gapBetween }}>
+        <Button onClick={() => setIsCreateModalOpen(true)}>
+          Add Member
+        </Button>
+      </div>
 
-        {memberError && <Card style={{ padding: spacing.md, marginBottom: spacing.lg, backgroundColor: '#FEF2F2' }}><p style={{ color: colors.error, margin: 0 }}>❌ {memberError}</p></Card>}
-        {memberSuccess && <Card style={{ padding: spacing.md, marginBottom: spacing.lg, backgroundColor: '#F0F9F7' }}><p style={{ color: colors.success, margin: 0 }}>✓ {memberSuccess}</p></Card>}
+      {/* Create Member Modal */}
+      <Modal
+        isOpen={isCreateModalOpen}
+        onClose={() => setIsCreateModalOpen(false)}
+        title="Add Team Member"
+      >
+        <CreateUserForm
+          currentProject={currentProject}
+          onSuccess={handleCreateSuccess}
+          onCancel={() => setIsCreateModalOpen(false)}
+        />
+      </Modal>
 
-        <Card style={{ padding: spacing.lg, marginBottom: spacing.lg }}>
-          <h2 style={{ color: colors.textPrimary, marginTop: 0, marginBottom: spacing.md }}>Add Team Member</h2>
-          <form onSubmit={handleAddMember}>
-            <div style={{ marginBottom: spacing.md }}>
-              <label style={{ display: 'block', color: colors.textPrimary, marginBottom: spacing.sm, fontWeight: 'bold' }}>Name</label>
-              <input
-                type="text"
-                placeholder="Member Name"
-                value={memberName}
-                onChange={(e) => setMemberName(e.target.value)}
-                style={{
-                  width: '100%',
-                  padding: spacing.sm,
-                  border: `1px solid ${colors.cardBorder}`,
-                  borderRadius: '4px',
-                  fontSize: typography.body,
-                }}
-              />
-            </div>
+      {/* Edit Member Modal */}
+      <Modal
+        isOpen={isEditModalOpen}
+        onClose={() => {
+          setIsEditModalOpen(false)
+          setEditingMember(null)
+        }}
+        title="Edit Member"
+      >
+        <CreateUserForm
+          currentProject={currentProject}
+          editingMember={editingMember}
+          onSuccess={handleEditSuccess}
+          onCancel={() => {
+            setIsEditModalOpen(false)
+            setEditingMember(null)
+          }}
+        />
+      </Modal>
 
-            <div style={{ marginBottom: spacing.md }}>
-              <label style={{ display: 'block', color: colors.textPrimary, marginBottom: spacing.sm, fontWeight: 'bold' }}>Email</label>
-              <input
-                type="email"
-                placeholder="member@example.com"
-                value={memberEmail}
-                onChange={(e) => setMemberEmail(e.target.value)}
-                style={{
-                  width: '100%',
-                  padding: spacing.sm,
-                  border: `1px solid ${colors.cardBorder}`,
-                  borderRadius: '4px',
-                  fontSize: typography.body,
-                }}
-              />
-            </div>
-
-            <button
-              type="submit"
-              style={{
-                width: '100%',
-                padding: spacing.sm,
-                backgroundColor: colors.button,
-                color: '#FFF',
-                border: 'none',
-                borderRadius: '4px',
-                fontSize: typography.body,
-                fontWeight: 'bold',
-                cursor: 'pointer',
-              }}
+      {/* Send All Invitations Confirmation Modal */}
+      <Modal
+        isOpen={sendAllConfirmOpen}
+        onClose={() => setSendAllConfirmOpen(false)}
+        title="Send Invitations to All"
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: cards.content.elementGap }}>
+          <p style={{ color: colors.textPrimary, margin: 0 }}>
+            Send invitations to all members who have not yet joined?
+          </p>
+          <div style={{ display: 'flex', gap: cards.content.elementGap, justifyContent: 'flex-end' }}>
+            <Button
+              variant="secondary"
+              onClick={() => setSendAllConfirmOpen(false)}
+              disabled={loading}
             >
-              Add Member
-            </button>
-          </form>
-        </Card>
+              Cancel
+            </Button>
+            <Button
+              onClick={handleSendAllInvites}
+              disabled={loading}
+            >
+              {loading ? 'Sending...' : 'Send Invitations'}
+            </Button>
+          </div>
+        </div>
+      </Modal>
 
-        {loading ? (
-          <p>Loading members...</p>
-        ) : members.length === 0 ? (
-          <p style={{ color: colors.textMuted }}>No team members yet.</p>
+      {/* Cast Members Card */}
+      <Card style={{ marginBottom: cards.gapBetween }}>
+        {/* Card Header with Title and Send All Button */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: cards.content.elementGap }}>
+          <CardHeader title="Cast Members" />
+          <Button
+            size="small"
+            onClick={() => setSendAllConfirmOpen(true)}
+            disabled={loading || members.length === 0}
+          >
+            Send Invitations to All
+          </Button>
+        </div>
+
+        {/* Member List */}
+        {castMembers.length === 0 ? (
+          <p style={{ color: colors.textMuted, margin: 0 }}>No cast members yet.</p>
         ) : (
-          <div>
-            <h2 style={{ color: colors.textPrimary, marginBottom: spacing.md }}>Team Members ({members.length})</h2>
-            {members.map(member => (
-              <Card key={member.id} style={{ padding: spacing.lg, marginBottom: spacing.md, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <div>
-                  <p style={{ color: colors.textPrimary, margin: 0, marginBottom: spacing.xs, fontWeight: 'bold' }}>User ID: {member.user_id}</p>
-                  <p style={{ color: colors.textMuted, margin: 0, fontSize: typography.small }}>Role: {member.role || 'N/A'}</p>
-                </div>
-                <button
-                  onClick={() => setDeleteConfirmMember(member.id)}
-                  style={{
-                    padding: `${spacing.xs} ${spacing.sm}`,
-                    backgroundColor: '#999',
-                    color: '#FFF',
-                    border: 'none',
-                    borderRadius: '4px',
-                    cursor: 'pointer',
-                  }}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: spacing.sm }}>
+            {castMembers.map(member => {
+              const nameChipColor = getNameChipColor(member)
+
+              return (
+                <ItemRow
+                  key={member.id}
+                  onClick={() => handleEditClick(member)}
                 >
-                  Remove
-                </button>
-              </Card>
-            ))}
+                  {/* Name Chip */}
+                  <div
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      padding: `${spacing.xs} ${spacing.sm}`,
+                      backgroundColor: nameChipColor,
+                      color: colors.white,
+                      borderRadius: '16px',
+                      fontWeight: 600,
+                      fontSize: '14px',
+                    }}
+                  >
+                    {member.name}
+                  </div>
+                </ItemRow>
+              )
+            })}
           </div>
         )}
+      </Card>
 
-        {deleteConfirmMember && (
-          <Card style={{ padding: spacing.lg, backgroundColor: '#FEF2F2', position: 'fixed', bottom: spacing.lg, right: spacing.lg, maxWidth: '300px' }}>
-            <p style={{ color: colors.error, margin: 0, marginBottom: spacing.sm }}>Remove this member?</p>
-            <div style={{ display: 'flex', gap: spacing.sm }}>
-              <button
-                onClick={() => handleDeleteMember(deleteConfirmMember)}
-                style={{
-                  flex: 1,
-                  padding: spacing.sm,
-                  backgroundColor: colors.error,
-                  color: '#FFF',
-                  border: 'none',
-                  borderRadius: '4px',
-                  cursor: 'pointer',
-                }}
-              >
-                Remove
-              </button>
-              <button
-                onClick={() => setDeleteConfirmMember(null)}
-                style={{
-                  flex: 1,
-                  padding: spacing.sm,
-                  backgroundColor: '#999',
-                  color: '#FFF',
-                  border: 'none',
-                  borderRadius: '4px',
-                  cursor: 'pointer',
-                }}
-              >
-                Cancel
-              </button>
-            </div>
-          </Card>
+      {/* Crew Members Card */}
+      <Card style={{ marginBottom: cards.gapBetween }}>
+        {/* Card Header with Title and Send All Button */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: cards.content.elementGap }}>
+          <CardHeader title="Crew Members" />
+          <Button
+            size="small"
+            onClick={() => setSendAllConfirmOpen(true)}
+            disabled={loading || members.length === 0}
+          >
+            Send Invitations to All
+          </Button>
+        </div>
+
+        {/* Member List */}
+        {crewMembers.length === 0 ? (
+          <p style={{ color: colors.textMuted, margin: 0 }}>No crew members yet.</p>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: spacing.sm }}>
+            {crewMembers.map(member => {
+              const nameChipColor = getNameChipColor(member)
+              // Get only crew roles (no Cast or PM chips)
+              const crewRoles_display = member.tags
+                ?.filter(tag => tag.startsWith('crew:'))
+                .map(tag => tag.replace('crew:', '')) || []
+
+              return (
+                <ItemRow
+                  key={member.id}
+                  onClick={() => handleEditClick(member)}
+                >
+                  {/* Crew Members - Name + Crew Roles on same line */}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: spacing.xs }}>
+                    {/* Name Chip */}
+                    <div
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        padding: `${spacing.xs} ${spacing.sm}`,
+                        backgroundColor: nameChipColor,
+                        color: colors.white,
+                        borderRadius: '16px',
+                        fontWeight: 600,
+                        fontSize: '14px',
+                      }}
+                    >
+                      {member.name}
+                    </div>
+
+                    {/* Crew Role Chips (no "Crew: " prefix) */}
+                    {crewRoles_display.map(role => (
+                      <div
+                        key={role}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          padding: `${spacing.xs} ${spacing.sm}`,
+                          backgroundColor: '#656565',
+                          color: colors.white,
+                          borderRadius: '16px',
+                          fontSize: '12px',
+                          fontWeight: 500,
+                        }}
+                      >
+                        {role}
+                      </div>
+                    ))}
+                  </div>
+                </ItemRow>
+              )
+            })}
+          </div>
         )}
-      </div>
-    )
-  }
+      </Card>
+    </PageTemplate>
+  )
+}
 
 export default CastCrewPage

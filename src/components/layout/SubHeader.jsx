@@ -1,11 +1,9 @@
 import React, { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { useNavigation } from '../common/NavigationContext'
 import { menuConfig } from '../../menuConfig'
 import { colors, fonts, spacing } from '../../designTokens'
 
 export default function SubHeader() {
-  const { activeMenuId } = useNavigation()
   const location = useLocation()
   const navigate = useNavigate()
   const [windowWidth, setWindowWidth] = useState(typeof window !== 'undefined' ? window.innerWidth : 1024)
@@ -20,10 +18,25 @@ export default function SubHeader() {
 
   const isMobile = windowWidth < 1024
 
-  // Find the active menu in menuConfig by label (since menuConfig uses label, not id)
-  const activeMenu = menuConfig.find(menu => menu.label === activeMenuId)
+  // Find active menu based on URL, not context state
+  const currentPath = location.pathname
+  const activeMenu = menuConfig.find(menu => {
+    // Check if it's a direct match (e.g., /dashboard or /profile)
+    if (menu.path === currentPath) {
+      return true
+    }
+    
+    // Check if any submenu matches this path
+    if (menu.submenu) {
+      return menu.submenu.some(sub => 
+        sub.path === currentPath || currentPath.startsWith(sub.path)
+      )
+    }
+    
+    return false
+  })
 
-  // Always render subheader with minimal adaptive padding
+  // Always render subheader
   return (
     <div
       style={{
@@ -36,13 +49,12 @@ export default function SubHeader() {
         paddingBottom: '0.25rem',
       }}
     >
-      {/* Render tabs - either submenus if available, or just the menu name */}
-      {activeMenu && (
+      {/* Render tabs based on URL-detected menu */}
+      {activeMenu ? (
         <div style={{ display: 'flex', gap: isMobile ? spacing.md : spacing.lg, alignItems: 'center' }}>
           {activeMenu.submenu && activeMenu.submenu.length > 0 ? (
             // Show submenus if they exist
             activeMenu.submenu.map((submenu) => {
-              const currentPath = location.pathname
               const isActive = currentPath === submenu.path || currentPath.startsWith(submenu.path)
 
               return (
@@ -95,7 +107,7 @@ export default function SubHeader() {
             </span>
           )}
         </div>
-      )}
+      ) : null}
     </div>
   )
 }

@@ -1,8 +1,9 @@
 import React, { useState } from 'react'
-import { colors, cards, spacing, modals, castColors } from '../../designTokens'
-import Input from './Input'
-import Button from './Button'
+import { colors, cards, spacing, modals, castColors, removeButton } from '../../designTokens'
+import Input from '../common/Input'
+import Button from '../common/Button'
 import { supabase } from '../../lib/supabase'
+import { CircleX } from 'lucide-react'
 
 const CreateProjectForm = ({ onSuccess, onCancel, editingProject = null }) => {
   const [projectName, setProjectName] = useState(editingProject?.name || '')
@@ -174,9 +175,9 @@ const CreateProjectForm = ({ onSuccess, onCancel, editingProject = null }) => {
           Picture (optional, max 500KB - {MAX_PICTURE_PIXELS})
         </label>
         
-        {/* Picture Preview - Clickable */}
+        {/* Picture Preview - Clickable with Remove Button */}
         {hasPicture && (
-          <div style={{ marginBottom: spacing.sm }}>
+          <div style={{ marginBottom: spacing.sm, position: 'relative', display: 'inline-block' }}>
             <img
               src={projectPicture ? URL.createObjectURL(projectPicture) : editingProject?.picture_url}
               alt="Project preview"
@@ -193,6 +194,30 @@ const CreateProjectForm = ({ onSuccess, onCancel, editingProject = null }) => {
               onMouseEnter={(e) => e.target.style.opacity = '0.8'}
               onMouseLeave={(e) => e.target.style.opacity = '1'}
             />
+            <button
+              type="button"
+              onClick={() => {
+                setProjectPicture(null)
+                setRemovePicture(true)
+              }}
+              disabled={loading}
+              style={{
+                position: 'absolute',
+                top: removeButton.position.top,
+                right: removeButton.position.right,
+                width: 'auto',
+                height: 'auto',
+                backgroundColor: 'transparent',
+                border: 'none',
+                cursor: 'pointer',
+                padding: '0',
+                transition: 'opacity 0.2s',
+                opacity: loading ? 0.5 : 1,
+              }}
+              title="Remove picture"
+            >
+              <CircleX size={parseInt(removeButton.size)} color={removeButton.color} />
+            </button>
             <p style={{ color: colors.textMuted, fontSize: '12px', marginTop: spacing.xs, margin: 0 }}>
               Click to change
             </p>
@@ -317,7 +342,7 @@ const CreateProjectForm = ({ onSuccess, onCancel, editingProject = null }) => {
         </div>
       </div>
 
-      <div style={{ display: 'flex', gap: cards.content.elementGap, justifyContent: 'space-between', marginTop: spacing.md }}>
+      <div style={{ display: 'flex', gap: cards.content.elementGap, justifyContent: 'flex-end', marginTop: spacing.md }}>
         <Button
           variant="secondary"
           onClick={onCancel}
@@ -325,27 +350,12 @@ const CreateProjectForm = ({ onSuccess, onCancel, editingProject = null }) => {
         >
           Cancel
         </Button>
-        
-        <div style={{ display: 'flex', gap: cards.content.elementGap }}>
-          {hasPicture && (
-            <Button
-              variant="secondary"
-              onClick={() => {
-                setProjectPicture(null)
-                setRemovePicture(true)
-              }}
-              disabled={loading}
-            >
-              Remove Picture
-            </Button>
-          )}
-          <Button
-            type="submit"
-            disabled={loading}
-          >
-            {loading ? (isEditing ? 'Updating...' : 'Creating...') : (isEditing ? 'Update Project' : 'Create Project')}
-          </Button>
-        </div>
+        <Button
+          type="submit"
+          disabled={loading}
+        >
+          {loading ? (isEditing ? 'Updating...' : 'Creating...') : (isEditing ? 'Update Project' : 'Create Project')}
+        </Button>
       </div>
     </form>
   )
