@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import imageCompression from 'browser-image-compression'
 import { colors, cards, spacing, modals, castColors, removeButton } from '../../designTokens'
 import Input from '../common/Input'
 import Button from '../common/Button'
@@ -21,15 +22,42 @@ const CreateProjectForm = ({ onSuccess, onCancel, editingProject = null }) => {
   const isEditing = !!editingProject
   const hasPicture = projectPicture || (editingProject?.picture_url && !removePicture)
 
-  const handlePictureChange = (e) => {
+  const handlePictureChange = async (e) => {
     const file = e.target.files[0]
-    if (file) {
-      if (file.size > MAX_PICTURE_SIZE) {
-        setError(`Picture must be smaller than 500KB (${file.size} bytes)`)
+    if (!file) return
+
+    try {
+      setError('')
+      console.log(`📸 Original file size: ${(file.size / 1024).toFixed(2)}KB`)
+      console.log(`📸 File type: ${file.type}`)
+
+      // Compression options
+      const options = {
+        maxSizeMB: 0.5, // 500KB target
+        maxWidthOrHeight: 1200, // Max dimensions
+        useWebWorker: true,
+      }
+
+      // Compress the image
+      console.log('🔄 Compressing image...')
+      console.log('Available methods:', Object.keys(imageCompression))
+      const compressedFile = await imageCompression.default ? 
+        await imageCompression.default(file, options) : 
+        await imageCompression(file, options)
+      console.log(`✅ Compressed file size: ${(compressedFile.size / 1024).toFixed(2)}KB`)
+      console.log(`✅ Compressed file type: ${compressedFile.type}`)
+
+      if (compressedFile.size > MAX_PICTURE_SIZE) {
+        setError(`Image is still too large after compression (${(compressedFile.size / 1024).toFixed(2)}KB). Please use a smaller image.`)
         return
       }
-      setProjectPicture(file)
+
+      setProjectPicture(compressedFile)
       setError('')
+    } catch (err) {
+      console.error('❌ Error compressing image:', err)
+      console.error('❌ Error details:', err.message)
+      setError(`Failed to process image: ${err.message}`)
     }
   }
 

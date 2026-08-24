@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useAppContext } from '../components/common/PageWrapper'
 import { colors, cards, spacing } from '../designTokens'
 import Card from '../components/common/Card'
 import Button from '../components/common/Button'
@@ -10,8 +11,9 @@ import CreateProjectForm from '../components/common/CreateProjectForm'
 import { supabase } from '../lib/supabase'
 import { Image } from 'lucide-react'
 
-const ProjectSelectorPage = ({ currentProject, onProjectSelect, userId }) => {
+const ProjectSelectorPage = ({ currentProject }) => {
   const navigate = useNavigate()
+  const { handleProjectSelect } = useAppContext()
   const [projects, setProjects] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -21,6 +23,8 @@ const ProjectSelectorPage = ({ currentProject, onProjectSelect, userId }) => {
   const [deleteConfirmStep, setDeleteConfirmStep] = useState(null) // null, 'name-input', 'final-confirm'
   const [deleteProjectId, setDeleteProjectId] = useState(null)
   const [deleteNameInput, setDeleteNameInput] = useState('')
+  const [switchProjectConfirmOpen, setSwitchProjectConfirmOpen] = useState(false)
+  const [projectToSwitch, setProjectToSwitch] = useState(null)
 
   useEffect(() => {
     fetchProjects()
@@ -62,9 +66,15 @@ const ProjectSelectorPage = ({ currentProject, onProjectSelect, userId }) => {
     await fetchProjects()
   }
 
-  const handleSelectProject = (projectId, projectName) => {
-    onProjectSelect({ id: projectId, name: projectName })
-    navigate('/dashboard')
+  const handleSelectProject = (project) => {
+    setProjectToSwitch(project)
+    setSwitchProjectConfirmOpen(true)
+  }
+
+  const handleConfirmSwitchProject = (project) => {
+    handleProjectSelect({ id: project.id, name: project.name })
+    setSwitchProjectConfirmOpen(false)
+    setProjectToSwitch(null)
   }
 
   const handleDeleteClick = (projectId) => {
@@ -131,7 +141,15 @@ const ProjectSelectorPage = ({ currentProject, onProjectSelect, userId }) => {
       {/* Project List Cards */}
 
       <div>
-        {projects.map(p => (
+        {projects
+          .sort((a, b) => {
+            // Active project always first
+            if (currentProject?.id === a.id) return -1
+            if (currentProject?.id === b.id) return 1
+            // Then sort alphabetically by name
+            return a.name.localeCompare(b.name)
+          })
+          .map(p => (
           <Card key={p.id} style={{ padding: cards.padding, marginBottom: cards.gapBetween }}>
             {/* Picture + Title Chip */}
             <div style={{ display: 'flex', gap: spacing.sm, alignItems: 'flex-start', marginBottom: cards.content.elementGap }}>
@@ -191,7 +209,13 @@ const ProjectSelectorPage = ({ currentProject, onProjectSelect, userId }) => {
             
             {/* Card Footer: Buttons */}
             <div style={{ display: 'flex', gap: '6px' }}>
-              <Button onClick={() => handleSelectProject(p.id, p.name)}>Load</Button>
+              {currentProject?.id === p.id ? (
+                <Button variant="secondary" disabled style={{ borderColor: colors.success, color: colors.success, backgroundColor: colors.white, border: `2px solid ${colors.success}`, paddingLeft: '6px', paddingRight: '6px' }}>
+                  Active
+                </Button>
+              ) : (
+                <Button onClick={() => handleSelectProject(p)}>Load</Button>
+              )}
               <Button variant="secondary" onClick={() => handleEditClick(p)}>Modify</Button>
               <Button variant="secondary" onClick={() => handleDeleteClick(p.id)}>Delete</Button>
             </div>
@@ -298,6 +322,40 @@ const ProjectSelectorPage = ({ currentProject, onProjectSelect, userId }) => {
               disabled={loading}
             >
               {loading ? 'Deleting...' : 'Delete Project'}
+            </Button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Switch Project Confirmation Modal */}
+      <Modal
+        isOpen={switchProjectConfirmOpen}
+        onClose={() => {
+          setSwitchProjectConfirmOpen(false)
+          setProjectToSwitch(null)
+        }}
+        title="Switch Project"
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: cards.content.elementGap }}>
+          <p style={{ color: colors.textPrimary, margin: 0 }}>
+            Are you sure you want to make <strong>{projectToSwitch?.name}</strong> the active project?
+          </p>
+          <div style={{ display: 'flex', gap: cards.content.elementGap, justifyContent: 'flex-end' }}>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setSwitchProjectConfirmOpen(false)
+                setProjectToSwitch(null)
+              }}
+              disabled={loading}
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={() => handleConfirmSwitchProject(projectToSwitch)}
+              disabled={loading}
+            >
+              {loading ? 'Switching...' : 'Switch Project'}
             </Button>
           </div>
         </div>
