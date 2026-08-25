@@ -78,7 +78,7 @@ const Modal = ({
         </div>
 
         {/* Content */}
-        <div style={{ padding: spacing.lg }}>
+        <div style={{ padding: spacing.tight }}>
           {children}
         </div>
       </div>

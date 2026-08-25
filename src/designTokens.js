@@ -5,10 +5,10 @@
 
 export const buttons = {
   height: '40px',
-  paddingVertical: '0px',
-  paddingHorizontal: '8px',
+  paddingVertical: '6px',
+  paddingHorizontal: '16px',
   borderRadius: '4px',
-  minWidth: '60px',
+  minWidth: '100px',
 };
 
 export const inputs = {
@@ -71,7 +71,7 @@ export const cards = {
 };
 
 export const pages = {
-  maxWidth: '1400px',
+  maxWidth: '1200px',
   paddingMobile: '12px',
   paddingDesktop: '32px',
   marginH: '0 auto',
@@ -88,6 +88,12 @@ export const modals = {
   labelColor: '#656565',
   labelFontSize: '14px',
   labelFontWeight: 600,
+};
+
+export const removeButton = {
+  position: { top: '-8px', right: '-8px' },
+  size: '20',
+  color: '#DC4B4B',
 };
 
 export const colors = {
@@ -111,11 +117,11 @@ export const colors = {
 
   // BREADCRUMBS
   breadcrumbActive: '#A0696B',   // Active breadcrumb (current page)
-  breadcrumbInactive: '#656565', // Inactive breadcrumb (links) - CHANGED from #888888
+  breadcrumbInactive: '#888888', // Inactive breadcrumb (links)
 
   // SUBHEADER
   subheaderTextActive: '#A0696B',   // Active tab text (sidebar burgundy)
-  subheaderTextInactive: '#656565', // Inactive tab text (muted gray) - CHANGED from #888888
+  subheaderTextInactive: '#656565', // Inactive tab text (muted gray)
   subheaderBorder: '#A0696B',       // Active tab underline (sidebar burgundy)
 
   // NEW BURGUNDY PALETTE (for SubHeader, cards, blocks)
@@ -130,7 +136,7 @@ export const colors = {
 
   // TEXT
   textPrimary: '#333333',      // Main text color
-  textMuted: '#656565',        // Muted/secondary text - CHANGED from #888888
+  textMuted: '#888888',        // Muted/secondary text
   textDisabled: '#CCCCCC',     // Disabled text
 
   // BUTTONS & ACCENTS
@@ -195,7 +201,7 @@ export const fonts = {
 };
 
 export const spacing = {
-  xs: '0.5rem', sm: '1rem', md: '1.5rem', lg: '2rem', xl: '3rem',
+  xs: '0.5rem', sm: '1rem', md: '1.5rem', lg: '2rem', xl: '3rem', tight: '12px',
 };
 
 export const typography = {
@@ -222,13 +228,6 @@ export const shadows = {
   hover: '0 2px 6px rgba(0, 0, 0, 0.15)',
 };
 
-export const removeButton = {
-  size: '24px',
-  color: '#A0696B',
-  position: { top: '0', right: '-10px' },
-  icon: 'CircleX', // Lucide icon name
-};
-
 export const components = {
   card: {
     width: '100%', maxWidth: '350px', minHeight: '140px',
@@ -249,8 +248,7 @@ export const responsive = {
 
 export const crewRoles = [
   'Director', 'Assistant Director', 'Stage Manager', 'Costume Designer',
-  'Set Designer', 'Lighting Technician', 'Sound Technician', 'Musician',
-  'Vocal Coach', 'Props Master', 'Makeup Artist', 'Choreographer', 'Other',
+  'Lighting Technician', 'Sound Technician', 'Musician', 'Technician', 'Other',
 ];
 
-export default { colors, castColors, buttons, inputs, cards, pages, fonts, spacing, typography, borders, shadows, removeButton, components, responsive, crewRoles };
+export default { colors, castColors, buttons, inputs, cards, pages, fonts, spacing, typography, borders, shadows, components, responsive, crewRoles, modals, removeButton };
