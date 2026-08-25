@@ -79,9 +79,31 @@ const CreateProjectForm = ({ onSuccess, onCancel, editingProject = null }) => {
       const { data: { user } } = await supabase.auth.getUser()
       
       let pictureUrl = editingProject?.picture_url || null
+      let picturePath = editingProject?.picture_path || null
 
       // Upload picture to Supabase Storage if new picture provided
       if (projectPicture) {
+        // Delete old picture if editing and a picture path exists
+        if (isEditing && editingProject?.picture_path && !removePicture) {
+          try {
+            const oldFilePath = editingProject.picture_path
+            console.log(`🗑️ Deleting old picture from path: ${oldFilePath}`)
+            
+            const { error: deleteError } = await supabase.storage
+              .from('project-pictures')
+              .remove([oldFilePath])
+            
+            if (deleteError) {
+              console.error('⚠️ Warning: Could not delete old picture', deleteError)
+            } else {
+              console.log(`✅ Old picture deleted successfully`)
+            }
+          } catch (err) {
+            console.error('⚠️ Warning: Error deleting old picture', err)
+            // Don't fail the upload if deletion fails
+          }
+        }
+
         const fileExt = projectPicture.name.split('.').pop()
         const fileName = `${Date.now()}.${fileExt}`
         const filePath = `projects/${user.id}/${fileName}`
@@ -98,6 +120,7 @@ const CreateProjectForm = ({ onSuccess, onCancel, editingProject = null }) => {
           .getPublicUrl(filePath)
 
         pictureUrl = publicUrl
+        picturePath = filePath
       }
 
       if (isEditing) {
@@ -108,6 +131,7 @@ const CreateProjectForm = ({ onSuccess, onCancel, editingProject = null }) => {
             name: projectName,
             description: projectDescription,
             picture_url: removePicture ? null : pictureUrl,
+            picture_path: removePicture ? null : picturePath,
             color: projectColor,
           })
           .eq('id', editingProject.id)
@@ -123,6 +147,7 @@ const CreateProjectForm = ({ onSuccess, onCancel, editingProject = null }) => {
             name: projectName,
             description: projectDescription,
             picture_url: pictureUrl,
+            picture_path: picturePath,
             color: projectColor,
             user_id: user.id,
             created_by: user.id,

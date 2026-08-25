@@ -12,8 +12,8 @@ import ProfileSettingsPage from './pages/ProfileSettingsPage'
 import RehearsalNotesPage from './pages/RehearsalNotesPage'
 import CastCrewPage from './pages/CastCrewPage'
 import CharactersPage from './pages/CharactersPage'
+import ScriptPage from './pages/ScriptPage'
 import BlocksPage from './pages/BlocksPage'
-import FullScriptPage from './pages/FullScriptPage'
 import MostRecentNotesPage from './pages/MostRecentNotesPage'
 import RehearsalCalendarPage from './pages/RehearsalCalendarPage'
 import NotesByScenePage from './pages/NotesByScenePage'
@@ -38,9 +38,9 @@ const WrappedDashboard = withProject(Dashboard)
 const WrappedProjectSelector = withProject(ProjectSelectorPage)
 const WrappedCastCrew = withProject(CastCrewPage)
 const WrappedCharacters = withProject(CharactersPage)
+const WrappedScript = withProject(ScriptPage)
 const WrappedStageDirections = withProject(StageDirectionsPage)
 const WrappedBlocks = withProject(BlocksPage)
-const WrappedFullScript = withProject(FullScriptPage)
 const WrappedRehearsalNotes = withProject(RehearsalNotesPage)
 const WrappedMostRecentNotes = withProject(MostRecentNotesPage)
 const WrappedRehearsalCalendar = withProject(RehearsalCalendarPage)
@@ -89,9 +89,9 @@ function AppContent() {
             <Route path="/projects" element={<WrappedProjectSelector />} />
             <Route path="/cast-crew" element={<WrappedCastCrew />} />
             <Route path="/characters" element={<WrappedCharacters />} />
+            <Route path="/script" element={<WrappedScript />} />
             <Route path="/stage-directions" element={<WrappedStageDirections />} />
             <Route path="/stage-directions/blocks" element={<WrappedBlocks />} />
-            <Route path="/stage-directions/full-script" element={<WrappedFullScript />} />
             <Route path="/rehearsal-notes" element={<WrappedRehearsalNotes />} />
             <Route path="/rehearsal-notes/most-recent" element={<WrappedMostRecentNotes />} />
             <Route path="/rehearsal-notes/calendar" element={<WrappedRehearsalCalendar />} />

@@ -188,7 +188,7 @@ const CharactersPage = ({ currentProject }) => {
                       <div style={{
                         fontWeight: 600,
                         fontSize: '16px',
-                        color: colors.textPrimary,
+                        color: colors.textMuted,
                         whiteSpace: 'nowrap',
                       }}>
                         {character.name}

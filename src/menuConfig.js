@@ -10,21 +10,14 @@ export const menuConfig = [
       { label: 'Project Selector', path: '/projects' },
       { label: 'Cast & Crew', path: '/cast-crew' },
       { label: 'Characters', path: '/characters' },
-      { label: 'Ticket sales', path: '/ticket-sales' },
+      { label: 'Script', path: '/script' },
     ],
   },
   {
-    label: 'Stage Directions',
-    path: '/stage-directions',
+    label: 'Rehearsals',
+    path: '/rehearsals',
     submenu: [
-      { label: 'Blocks', path: '/stage-directions/blocks' },
-      { label: 'Full Script', path: '/stage-directions/full-script' },
-    ],
-  },
-  {
-    label: 'Rehearsal Notes',
-    path: '/rehearsal-notes',
-    submenu: [
+      { label: 'Stage Directions', path: '/stage-directions/blocks' },
       { label: 'Most Recent', path: '/rehearsal-notes/most-recent' },
       { label: 'Rehearsal Calendar', path: '/rehearsal-notes/calendar' },
       { label: 'Notes by Scenes', path: '/rehearsal-notes/by-scenes' },
