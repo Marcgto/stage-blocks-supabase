@@ -1,0 +1,75 @@
+Folder PATH listing for volume 500GB INT SSD
+Volume serial number is 00000182 6D57:EC55
+C:\USERS\RIVER\ONEDRIVE\DOCUMENTS\STAGEBLOCKS2\SRC
+¦   App.jsx
+¦   designTokens.js
+¦   index.css
+¦   main.jsx
+¦   menuConfig.js
+¦   sidebarConfig.js
+¦   
++---components
+¦   +---common
+¦   ¦       Button.jsx
+¦   ¦       Card.jsx
+¦   ¦       CardFooter.jsx
+¦   ¦       CardHeader.jsx
+¦   ¦       Chip.jsx
+¦   ¦       ComingSoon.jsx
+¦   ¦       CreateProjectForm.jsx
+¦   ¦       CreateUserForm.jsx
+¦   ¦       Input.jsx
+¦   ¦       ItemRow.jsx
+¦   ¦       Modal.jsx
+¦   ¦       NavigationContext.jsx
+¦   ¦       PageWrapper.jsx
+¦   ¦       Toast.jsx
+¦   ¦       
+¦   +---layout
+¦   ¦       DashboardLayout.jsx
+¦   ¦       Header.jsx
+¦   ¦       PageTemplate.jsx
+¦   ¦       Sidebar.jsx
+¦   ¦       SubHeader.jsx
+¦   ¦       
+¦   +---{layout,common,forms}
++---hooks
+¦       useProject.js
+¦       
++---lib
+¦       supabase.js
+¦       
++---pages
+¦       BlocksPage.jsx
+¦       CastCrewPage.jsx
+¦       CharactersPage.jsx
+¦       CommunicationsPMPage.jsx
+¦       CostumePage.jsx
+¦       CueSetupPage.jsx
+¦       Dashboard.jsx
+¦       EquipmentListPage.jsx
+¦       EventCalendarPage.jsx
+¦       FullScriptPage.jsx
+¦       GroupConversationPage.jsx
+¦       LightingCuesPage.jsx
+¦       LoginPage.jsx
+¦       MicrophonesCuesPage.jsx
+¦       MostRecentNotesPage.jsx
+¦       MusicCuesPage.jsx
+¦       NewsPage.jsx
+¦       NotesByScenePage.jsx
+¦       ProductionEquipmentPage.jsx
+¦       ProductionTimelinePage.jsx
+¦       ProfileSettingsPage.jsx
+¦       ProjectSelectorPage.jsx
+¦       ProjectSetupPage.jsx
+¦       RehearsalCalendarCalPage.jsx
+¦       RehearsalCalendarPage.jsx
+¦       RehearsalNotesPage.jsx
+¦       SoundCuesPage.jsx
+¦       StageDirectionsPage.jsx
+¦       StagePropPage.jsx
+¦       TicketSalesPage.jsx
+¦       
++---styles
++---utils
