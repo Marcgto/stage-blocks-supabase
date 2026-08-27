@@ -17,7 +17,7 @@ export const menuConfig = [
     label: 'Rehearsals',
     path: '/rehearsals',
     submenu: [
-      { label: 'Stage Directions', path: '/stage-directions/blocks' },
+      { label: 'Stage Directions', path: '/stage-directions' },
       { label: 'Most Recent', path: '/rehearsal-notes/most-recent' },
       { label: 'Rehearsal Calendar', path: '/rehearsal-notes/calendar' },
       { label: 'Notes by Scenes', path: '/rehearsal-notes/by-scenes' },

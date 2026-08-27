@@ -50,7 +50,7 @@ const Modal = ({
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            padding: spacing.lg,
+            padding: `${spacing.tight} ${spacing.lg}`,
             borderBottom: `1px solid ${colors.textMuted}`,
           }}
         >

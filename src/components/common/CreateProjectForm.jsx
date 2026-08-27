@@ -83,43 +83,29 @@ const CreateProjectForm = ({ onSuccess, onCancel, editingProject = null }) => {
 
       // Upload picture to Supabase Storage if new picture provided
       if (projectPicture) {
-        // Delete old picture if editing and a picture path exists
-        if (isEditing && editingProject?.picture_path && !removePicture) {
-          try {
-            const oldFilePath = editingProject.picture_path
-            console.log(`🗑️ Deleting old picture from path: ${oldFilePath}`)
-            
-            const { error: deleteError } = await supabase.storage
-              .from('project-pictures')
-              .remove([oldFilePath])
-            
-            if (deleteError) {
-              console.error('⚠️ Warning: Could not delete old picture', deleteError)
-            } else {
-              console.log(`✅ Old picture deleted successfully`)
-            }
-          } catch (err) {
-            console.error('⚠️ Warning: Error deleting old picture', err)
-            // Don't fail the upload if deletion fails
-          }
-        }
-
         const fileExt = projectPicture.name.split('.').pop()
-        const fileName = `${Date.now()}.${fileExt}`
+        // Use project ID as filename for consistency (for new projects, use 'new' temporarily)
+        const fileName = `${editingProject?.id || 'new'}.${fileExt}`
         const filePath = `projects/${user.id}/${fileName}`
 
+        console.log(`📸 Uploading picture to: ${filePath}`)
+
+        // Upload with upsert: true to automatically replace old file with same name
         const { error: uploadError } = await supabase.storage
           .from('project-pictures')
-          .upload(filePath, projectPicture)
+          .upload(filePath, projectPicture, { upsert: true })
 
         if (uploadError) throw uploadError
+
+        console.log(`✅ Picture uploaded successfully`)
 
         // Get public URL
         const { data: { publicUrl } } = supabase.storage
           .from('project-pictures')
           .getPublicUrl(filePath)
 
-        pictureUrl = publicUrl
+        // Add cache-busting query parameter to force fresh load
+        pictureUrl = `${publicUrl}?t=${Date.now()}`
         picturePath = filePath
       }
 

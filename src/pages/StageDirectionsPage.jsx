@@ -1,101 +1,466 @@
-import React, { useState } from 'react'
-import { useParams } from 'react-router-dom'
-import { colors, spacing, typography } from '../designTokens'
+import React, { useState, useEffect, useRef } from 'react'
+import { colors, spacing, typography, cards } from '../designTokens'
 import Card from '../components/common/Card'
+import Button from '../components/common/Button'
+import Modal from '../components/common/Modal'
+import PageTemplate from '../components/layout/PageTemplate'
+import CreateAnnotationForm from '../components/common/CreateAnnotationForm'
+import { supabase } from '../lib/supabase'
+import { ChevronDown } from 'lucide-react'
 
-const StageDirectionsPage = () => {
-  const { projectId } = useParams()
-  const [activeTab, setActiveTab] = useState('blocks')
+const StageDirectionsPage = ({ currentProject }) => {
+  const [scenes, setScenes] = useState([])
+  const [selectedScene, setSelectedScene] = useState(null)
+  const [scriptLines, setScriptLines] = useState([])
+  const [annotations, setAnnotations] = useState([])
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+  const [showSceneDropdown, setShowSceneDropdown] = useState(false)
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
+  const [editingAnnotation, setEditingAnnotation] = useState(null)
+  const [draggedLineNumber, setDraggedLineNumber] = useState(null)
+  const [hoverLineNumber, setHoverLineNumber] = useState(null)
+  const scriptContainerRef = useRef(null)
 
-  const tabs = [
-    { id: 'blocks', label: 'Blocks' },
-    { id: 'script', label: 'Full Script' },
-  ]
+  // Fetch scenes on project load
+  useEffect(() => {
+    if (currentProject) {
+      fetchScenes()
+    }
+  }, [currentProject])
 
-  const renderTabContent = () => {
-    switch (activeTab) {
-      case 'blocks':
-        return (
-          <div>
-            <h2 style={{ ...typography.h2, color: colors.textPrimary, marginBottom: spacing.md }}>
-              Stage Directions - Blocks
-            </h2>
-            <Card>
-              <p style={{ ...typography.body, color: colors.textMuted }}>
-                Detailed stage movement and blocking information will appear here. (Coming in Stage 2)
-              </p>
-            </Card>
-          </div>
-        )
-      case 'script':
-        return (
-          <div>
-            <h2 style={{ ...typography.h2, color: colors.textPrimary, marginBottom: spacing.md }}>
-              Full Script
-            </h2>
-            <Card>
-              <p style={{ ...typography.body, color: colors.textMuted }}>
-                Your full script will be displayed here. (Coming in Stage 2)
-              </p>
-            </Card>
-          </div>
-        )
-      default:
-        return null
+  // Fetch last viewed scene for this project
+  useEffect(() => {
+    if (currentProject && scenes.length > 0) {
+      fetchLastScene()
+    }
+  }, [currentProject, scenes])
+
+  const fetchScenes = async () => {
+    try {
+      setLoading(true)
+      setError('')
+
+      const { data, error: fetchError } = await supabase
+        .from('scenes')
+        .select('*')
+        .eq('project_id', currentProject.id)
+        .order('sequence', { ascending: true })
+
+      if (fetchError) throw fetchError
+      setScenes(data || [])
+    } catch (err) {
+      console.error('Error fetching scenes:', err)
+      setError('Failed to load scenes')
+    } finally {
+      setLoading(false)
     }
   }
 
-  return (
-    <div style={{ maxWidth: '1000px', margin: '0 auto', padding: '2rem 1rem' }}>
-        <h1 style={{ ...typography.h1, color: colors.textPrimary, marginBottom: spacing.lg }}>
-          Stage Directions
-        </h1>
+  const fetchAnnotations = async (sceneId) => {
+    try {
+      const { data, error: fetchError } = await supabase
+        .from('stage_directions_annotations')
+        .select('*')
+        .eq('scene_id', sceneId)
+        .eq('type', 'note')
+        .order('line_number', { ascending: true })
 
-        {/* Tab Navigation */}
-        <div
-          style={{
-            display: 'flex',
-            gap: spacing.md,
-            marginBottom: spacing.lg,
-            borderBottom: `2px solid ${colors.cardBorder}`,
-            flexWrap: 'wrap',
-          }}
-        >
-          {tabs.map((tab) => (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              style={{
-                padding: `${spacing.sm} ${spacing.md}`,
-                backgroundColor: activeTab === tab.id ? colors.button : 'transparent',
-                color: activeTab === tab.id ? '#ffffff' : colors.textPrimary,
-                border: 'none',
-                borderBottom: activeTab === tab.id ? `3px solid ${colors.button}` : 'none',
-                cursor: 'pointer',
-                fontSize: '14px',
-                fontWeight: 600,
-                transition: 'all 0.2s',
-              }}
-              onMouseEnter={(e) => {
-                if (activeTab !== tab.id) {
-                  e.currentTarget.style.backgroundColor = colors.background
-                }
-              }}
-              onMouseLeave={(e) => {
-                if (activeTab !== tab.id) {
-                  e.currentTarget.style.backgroundColor = 'transparent'
-                }
-              }}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
+      if (fetchError) throw fetchError
+      setAnnotations(data || [])
+      console.log(`📝 Loaded ${data?.length || 0} annotations`)
+    } catch (err) {
+      console.error('Error fetching annotations:', err)
+      setAnnotations([])
+    }
+  }
 
-        {/* Tab Content */}
-        <div>{renderTabContent()}</div>
+  const fetchLastScene = async () => {
+    try {
+      const { data, error: fetchError } = await supabase
+        .from('projects')
+        .select('last_stage_directions_scene_id')
+        .eq('id', currentProject.id)
+        .single()
+
+      if (fetchError) throw fetchError
+
+      const lastSceneId = data?.last_stage_directions_scene_id
+      if (lastSceneId) {
+        const scene = scenes.find(s => s.id === lastSceneId)
+        if (scene) {
+          loadScene(scene)
+          return
+        }
+      }
+
+      // If no last scene or scene not found, load first scene
+      if (scenes.length > 0) {
+        loadScene(scenes[0])
+      }
+    } catch (err) {
+      console.error('Error fetching last scene:', err)
+      if (scenes.length > 0) {
+        loadScene(scenes[0])
+      }
+    }
+  }
+
+  const loadScene = async (scene) => {
+    try {
+      setLoading(true)
+      setSelectedScene(scene)
+      
+      // Split script into lines
+      const lines = scene.script_text.split('\n').filter(line => line.trim())
+      setScriptLines(lines)
+
+      // Fetch annotations for this scene
+      await fetchAnnotations(scene.id)
+
+      // Save as last viewed scene for this project
+      await supabase
+        .from('projects')
+        .update({ last_stage_directions_scene_id: scene.id })
+        .eq('id', currentProject.id)
+
+      setShowSceneDropdown(false)
+    } catch (err) {
+      console.error('Error loading scene:', err)
+      setError('Failed to load scene')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const getAnnotationsForLine = (lineNumber) => {
+    return annotations.filter(a => a.line_number === lineNumber)
+  }
+
+  const handleChipClick = (annotation) => {
+    setEditingAnnotation(annotation)
+    setIsCreateModalOpen(true)
+  }
+
+  const handleDragOver = (e, lineNumber) => {
+    e.preventDefault()
+    setHoverLineNumber(lineNumber)
+  }
+
+  const handleDragLeave = () => {
+    setHoverLineNumber(null)
+  }
+
+  const handleMouseDown = (lineNumber) => {
+    setDraggedLineNumber(lineNumber)
+  }
+
+  const handleMouseUp = (lineNumber) => {
+    if (draggedLineNumber === lineNumber) {
+      setHoverLineNumber(null)
+      setIsCreateModalOpen(true)
+    }
+  }
+
+  const handleAnnotationSuccess = async () => {
+    setIsCreateModalOpen(false)
+    setDraggedLineNumber(null)
+    setHoverLineNumber(null)
+    // Reload scene to show new annotation
+    if (selectedScene) {
+      await loadScene(selectedScene)
+    }
+  }
+
+  if (!currentProject) {
+    return (
+      <div style={{ padding: spacing.lg }}>
+        <p style={{ color: colors.textMuted }}>No project loaded</p>
       </div>
     )
+  }
+
+  return (
+    <PageTemplate 
+      errorMessage={error}
+      isLoading={loading}
+    >
+      <h1 style={{ ...typography.h1, color: colors.textPrimary, marginBottom: spacing.lg }}>
+        Stage Directions
+      </h1>
+
+      {/* Scene Selector */}
+      <div style={{ marginBottom: spacing.lg, position: 'relative' }}>
+        <label style={{
+          display: 'block',
+          color: colors.textMuted,
+          marginBottom: spacing.xs,
+          fontSize: '14px',
+          fontWeight: 600,
+        }}>
+          Select Scene
+        </label>
+        
+        <button
+          onClick={() => setShowSceneDropdown(!showSceneDropdown)}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: spacing.sm,
+            padding: `${spacing.xs} ${spacing.sm}`,
+            backgroundColor: colors.white,
+            border: `1px solid ${colors.textMuted}`,
+            borderRadius: '4px',
+            cursor: 'pointer',
+            width: '100%',
+            maxWidth: '300px',
+            fontSize: '14px',
+            color: colors.textPrimary,
+            transition: 'all 0.2s',
+          }}
+          onMouseEnter={(e) => e.currentTarget.style.borderColor = colors.textPrimary}
+          onMouseLeave={(e) => e.currentTarget.style.borderColor = colors.textMuted}
+        >
+          <span>{selectedScene?.title || 'Choose a scene...'}</span>
+          <ChevronDown size={16} />
+        </button>
+
+        {showSceneDropdown && (
+          <>
+            <div
+              onClick={() => setShowSceneDropdown(false)}
+              style={{
+                position: 'fixed',
+                top: 0,
+                left: 0,
+                right: 0,
+                bottom: 0,
+                zIndex: 99,
+              }}
+            />
+            <div
+              style={{
+                position: 'absolute',
+                top: '100%',
+                left: 0,
+                marginTop: spacing.xs,
+                backgroundColor: colors.white,
+                border: `1px solid ${colors.textMuted}`,
+                borderRadius: '4px',
+                boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)',
+                zIndex: 100,
+                minWidth: '300px',
+                maxHeight: '300px',
+                overflowY: 'auto',
+              }}
+            >
+              {scenes.map((scene) => (
+                <button
+                  key={scene.id}
+                  onClick={() => loadScene(scene)}
+                  style={{
+                    display: 'block',
+                    width: '100%',
+                    padding: `${spacing.sm} ${spacing.md}`,
+                    backgroundColor: selectedScene?.id === scene.id ? colors.background : 'transparent',
+                    border: 'none',
+                    cursor: 'pointer',
+                    textAlign: 'left',
+                    color: colors.textPrimary,
+                    fontSize: '14px',
+                    transition: 'background 0.2s',
+                  }}
+                  onMouseEnter={(e) => {
+                    if (selectedScene?.id !== scene.id) {
+                      e.currentTarget.style.backgroundColor = colors.background
+                    }
+                  }}
+                  onMouseLeave={(e) => {
+                    if (selectedScene?.id !== scene.id) {
+                      e.currentTarget.style.backgroundColor = 'transparent'
+                    }
+                  }}
+                >
+                  <div style={{ fontWeight: 600 }}>Scene {scene.sequence}</div>
+                  <div style={{ fontSize: '12px', color: colors.textMuted }}>{scene.title}</div>
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+
+      {/* Script with Annotations */}
+      {selectedScene && (
+        <Card>
+          <div
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+            }}
+          >
+            {/* Line 0 - Above script gap (only show if has chips) */}
+            {getAnnotationsForLine(0).length > 0 && (
+              <div
+                onMouseDown={() => handleMouseDown(0)}
+                onMouseUp={() => handleMouseUp(0)}
+                onDragOver={(e) => handleDragOver(e, 0)}
+                onDragLeave={handleDragLeave}
+                style={{
+                  minHeight: '24px',
+                  marginTop: '-8px',
+                  marginBottom: '5px',
+                  cursor: 'pointer',
+                  transition: 'all 0.2s',
+                  borderTop: hoverLineNumber === 0 ? `2px solid ${colors.button}` : 'transparent',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: spacing.xs,
+                }}
+              >
+                {/* Chips for line 0 - aligned right */}
+                {getAnnotationsForLine(0).map((annotation) => (
+                  <div
+                    key={annotation.id}
+                    onClick={() => handleChipClick(annotation)}
+                    style={{
+                      backgroundColor: annotation.color,
+                      color: colors.white,
+                      padding: `${spacing.xs} ${spacing.sm}`,
+                      borderRadius: '4px',
+                      fontSize: '14px',
+                      cursor: 'pointer',
+                      transition: 'all 0.2s',
+                      display: 'inline-block',
+                      maxWidth: '300px',
+                      marginLeft: 'auto',
+                    }}
+                    onMouseEnter={(e) => e.currentTarget.style.opacity = '0.8'}
+                    onMouseLeave={(e) => e.currentTarget.style.opacity = '1'}
+                    title="Click to edit"
+                  >
+                    {annotation.content}
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Script lines with gaps */}
+            {scriptLines.map((line, index) => {
+              const lineAnnotations = getAnnotationsForLine(index + 1)
+              return (
+                <div key={index}>
+                  {/* Script line */}
+                  <div
+                    style={{
+                      color: colors.textMuted,
+                      lineHeight: '1.6',
+                      fontSize: '16px',
+                      paddingRight: spacing.sm,
+                    }}
+                  >
+                    {line}
+                  </div>
+
+                  {/* Gap after this line - only show if has chips */}
+                  {lineAnnotations.length > 0 && (
+                    <div
+                      onMouseDown={() => handleMouseDown(index + 1)}
+                      onMouseUp={() => handleMouseUp(index + 1)}
+                      onDragOver={(e) => handleDragOver(e, index + 1)}
+                      onDragLeave={handleDragLeave}
+                      style={{
+                        minHeight: '24px',
+                        marginTop: '5px',
+                        marginBottom: spacing.sm,
+                        cursor: 'pointer',
+                        transition: 'all 0.2s',
+                        borderTop: hoverLineNumber === index + 1 ? `2px solid ${colors.button}` : 'transparent',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: spacing.xs,
+                      }}
+                    >
+                      {/* Chips for this gap - aligned right, stacked vertically */}
+                      {lineAnnotations.map((annotation) => (
+                        <div
+                          key={annotation.id}
+                          onClick={() => handleChipClick(annotation)}
+                          style={{
+                            backgroundColor: annotation.color,
+                            color: colors.white,
+                            padding: `${spacing.xs} ${spacing.sm}`,
+                            borderRadius: '4px',
+                            fontSize: '14px',
+                            cursor: 'pointer',
+                            transition: 'all 0.2s',
+                            display: 'inline-block',
+                            maxWidth: '300px',
+                            marginLeft: 'auto',
+                          }}
+                          onMouseEnter={(e) => e.currentTarget.style.opacity = '0.8'}
+                          onMouseLeave={(e) => e.currentTarget.style.opacity = '1'}
+                          title="Click to edit"
+                        >
+                          {annotation.content}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Invisible clickable gap for adding chips (always there but hidden) */}
+                  {lineAnnotations.length === 0 && (
+                    <div
+                      onMouseDown={() => handleMouseDown(index + 1)}
+                      onMouseUp={() => handleMouseUp(index + 1)}
+                      onDragOver={(e) => handleDragOver(e, index + 1)}
+                      onDragLeave={handleDragLeave}
+                      style={{
+                        minHeight: '24px',
+                        marginTop: '-8px',
+                        marginBottom: '0px',
+                        cursor: 'pointer',
+                        transition: 'all 0.2s',
+                        borderTop: hoverLineNumber === index + 1 ? `2px solid ${colors.button}` : 'transparent',
+                      }}
+                    />
+                  )}
+                </div>
+              )
+            })}
+          </div>
+        </Card>
+      )}
+
+      {/* Create/Edit Annotation Modal */}
+      <Modal
+        isOpen={isCreateModalOpen}
+        onClose={() => {
+          setIsCreateModalOpen(false)
+          setEditingAnnotation(null)
+          setDraggedLineNumber(null)
+          setHoverLineNumber(null)
+        }}
+        title={editingAnnotation ? 'Edit Annotation' : 'Add Annotation'}
+      >
+        {selectedScene && (
+          <CreateAnnotationForm
+            currentProject={currentProject}
+            scene={selectedScene}
+            lineNumber={draggedLineNumber}
+            annotation={editingAnnotation}
+            onSuccess={handleAnnotationSuccess}
+            onCancel={() => {
+              setIsCreateModalOpen(false)
+              setEditingAnnotation(null)
+              setDraggedLineNumber(null)
+              setHoverLineNumber(null)
+            }}
+          />
+        )}
+      </Modal>
+    </PageTemplate>
+  )
 }
 
 export default StageDirectionsPage
