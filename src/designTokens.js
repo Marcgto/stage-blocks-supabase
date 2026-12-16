@@ -11,6 +11,13 @@ export const buttons = {
   minWidth: '100px',
 };
 
+export const headerButton = {
+  // Icon buttons in header (Bell, User, Impersonation, etc.)
+  iconSize: 18,
+  paddingMobile: '2px 4px',
+  paddingDesktop: '4px 8px',
+};
+
 export const inputs = {
   small: {
     height: '40px',      // Single-line text input
@@ -72,9 +79,12 @@ export const cards = {
 
 export const pages = {
   maxWidth: '1200px',
-  paddingMobile: '12px',
-  paddingDesktop: '32px',
   marginH: '0 auto',
+  // SINGLE SOURCE OF TRUTH FOR OUTER PAGE SPACING
+  // Adjust this value to change spacing around all cards on left/right
+  // Used by: DashboardLayout.jsx and PageTemplate.jsx
+  outerPaddingMobile: '4px',      // Spacing on mobile (left & right of cards)
+  outerPaddingDesktop: '15px',    // Spacing on desktop (left & right of cards)
   // Message card styles
   errorCardBg: '#FEF2F2',
   errorCardBorder: '2px solid',
@@ -246,9 +256,39 @@ export const responsive = {
   mobile: '0px', tablet: '768px', desktop: '1024px', wide: '1440px',
 };
 
+// Selectable pill buttons (filters, quick choices in forms)
+export const toggleChip = {
+  padding: `${spacing.xs} ${spacing.sm}`,
+  borderRadius: '16px',
+  fontSize: '14px',
+  fontWeight: 500,
+  border: `1px solid ${colors.textMuted}`,
+  bg: colors.white,
+  text: colors.textPrimary,
+  selectedBg: colors.button,
+  selectedText: colors.white,
+};
+
+// Calendar (shared by Calendars and Rehearsals > Rehearsal Calendar)
+export const calendar = {
+  height: '75vh',
+  minHeight: '600px',
+  timeZone: 'America/Toronto',
+  gridBorder: '#E0E0E0',
+  todayBg: '#FBF5F5',
+  offRangeBg: '#F7F7F7',
+  headerText: '#656565',
+  // One color per event type
+  eventTypes: {
+    rehearsal: { label: 'Rehearsal', color: projectColors.burgundy },
+    production: { label: 'Production', color: projectColors.navy },
+    community: { label: 'Community', color: projectColors.emerald },
+  },
+};
+
 export const crewRoles = [
   'Director', 'Assistant Director', 'Stage Manager', 'Costume Designer',
   'Lighting Technician', 'Sound Technician', 'Musician', 'Technician', 'Other',
 ];
 
-export default { colors, castColors, buttons, inputs, cards, pages, fonts, spacing, typography, borders, shadows, components, responsive, crewRoles, modals, removeButton };
+export default { colors, castColors, buttons, headerButton, inputs, cards, pages, fonts, spacing, typography, borders, shadows, components, responsive, crewRoles, modals, removeButton, toggleChip, calendar };

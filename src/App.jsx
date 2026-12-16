@@ -15,11 +15,8 @@ import CharactersPage from './pages/CharactersPage'
 import ScriptPage from './pages/ScriptPage'
 import BlocksPage from './pages/BlocksPage'
 import MostRecentNotesPage from './pages/MostRecentNotesPage'
-import RehearsalCalendarPage from './pages/RehearsalCalendarPage'
 import NotesByScenePage from './pages/NotesByScenePage'
-import RehearsalCalendarCalPage from './pages/RehearsalCalendarCalPage'
-import ProductionTimelinePage from './pages/ProductionTimelinePage'
-import EventCalendarPage from './pages/EventCalendarPage'
+import CalendarPage from './pages/CalendarPage'
 import CommunicationsPMPage from './pages/CommunicationsPMPage'
 import GroupConversationPage from './pages/GroupConversationPage'
 import NewsPage from './pages/NewsPage'
@@ -43,11 +40,8 @@ const WrappedStageDirections = withProject(StageDirectionsPage)
 const WrappedBlocks = withProject(BlocksPage)
 const WrappedRehearsalNotes = withProject(RehearsalNotesPage)
 const WrappedMostRecentNotes = withProject(MostRecentNotesPage)
-const WrappedRehearsalCalendar = withProject(RehearsalCalendarPage)
 const WrappedNotesByScene = withProject(NotesByScenePage)
-const WrappedRehearsalCalendarCal = withProject(RehearsalCalendarCalPage)
-const WrappedProductionTimeline = withProject(ProductionTimelinePage)
-const WrappedEventCalendar = withProject(EventCalendarPage)
+const WrappedCalendar = withProject(CalendarPage)
 const WrappedCommunicationsPM = withProject(CommunicationsPMPage)
 const WrappedGroupConversation = withProject(GroupConversationPage)
 const WrappedNews = withProject(NewsPage)
@@ -94,11 +88,11 @@ function AppContent() {
             <Route path="/stage-directions/blocks" element={<WrappedBlocks />} />
             <Route path="/rehearsal-notes" element={<WrappedRehearsalNotes />} />
             <Route path="/rehearsal-notes/most-recent" element={<WrappedMostRecentNotes />} />
-            <Route path="/rehearsal-notes/calendar" element={<WrappedRehearsalCalendar />} />
+            {/* One shared calendar: Rehearsals shows rehearsals only, Calendars shows every type */}
+            <Route path="/rehearsal-notes/calendar" element={<WrappedCalendar key="rehearsal-calendar" initialTypes={['rehearsal']} />} />
             <Route path="/rehearsal-notes/by-scenes" element={<WrappedNotesByScene />} />
-            <Route path="/calendars/rehearsal" element={<WrappedRehearsalCalendarCal />} />
-            <Route path="/calendars/timeline" element={<WrappedProductionTimeline />} />
-            <Route path="/calendars/events" element={<WrappedEventCalendar />} />
+            <Route path="/calendars" element={<WrappedCalendar key="all-calendars" />} />
+            <Route path="/calendars/*" element={<Navigate to="/calendars" replace />} />
             <Route path="/communications/pm" element={<WrappedCommunicationsPM />} />
             <Route path="/communications/group" element={<WrappedGroupConversation />} />
             <Route path="/communications/news" element={<WrappedNews />} />

@@ -5,7 +5,7 @@ import Header from './Header'
 import SubHeader from './SubHeader'
 import { NavigationProvider } from '../common/NavigationContext'
 import { useProject } from '../common/PageWrapper'
-import { colors, spacing } from '../../designTokens'
+import { colors, spacing, pages } from '../../designTokens'
 import { menuConfig } from '../../menuConfig'
 
 const DashboardLayout = () => {
@@ -56,7 +56,7 @@ const DashboardLayout = () => {
           <SubHeader />
 
           {/* Content - flex: 1 (fills remaining space) */}
-          <div style={{ flex: 1, overflowY: 'auto', backgroundColor: colors.background, padding: isMobile ? '12px' : spacing.lg }}>
+          <div style={{ flex: 1, overflowY: 'auto', backgroundColor: colors.background, padding: isMobile ? pages.outerPaddingMobile : pages.outerPaddingDesktop }}>
             <Outlet />
           </div>
         </div>

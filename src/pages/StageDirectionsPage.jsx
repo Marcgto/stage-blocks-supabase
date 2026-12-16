@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react'
-import { colors, spacing, typography, cards } from '../designTokens'
+import { colors, spacing, typography, cards, modals } from '../designTokens'
 import Card from '../components/common/Card'
 import Button from '../components/common/Button'
 import Modal from '../components/common/Modal'
@@ -21,6 +21,7 @@ const StageDirectionsPage = ({ currentProject }) => {
   const [draggedLineNumber, setDraggedLineNumber] = useState(null)
   const [hoverLineNumber, setHoverLineNumber] = useState(null)
   const scriptContainerRef = useRef(null)
+  const pageRef = useRef(null)
 
   // Fetch scenes on project load
   useEffect(() => {
@@ -164,11 +165,12 @@ const StageDirectionsPage = ({ currentProject }) => {
 
   const handleAnnotationSuccess = async () => {
     setIsCreateModalOpen(false)
+    setEditingAnnotation(null)
     setDraggedLineNumber(null)
     setHoverLineNumber(null)
-    // Reload scene to show new annotation
+    // Refetch only annotations instead of reloading entire scene
     if (selectedScene) {
-      await loadScene(selectedScene)
+      await fetchAnnotations(selectedScene.id)
     }
   }
 
@@ -185,110 +187,108 @@ const StageDirectionsPage = ({ currentProject }) => {
       errorMessage={error}
       isLoading={loading}
     >
-      <h1 style={{ ...typography.h1, color: colors.textPrimary, marginBottom: spacing.lg }}>
-        Stage Directions
-      </h1>
-
-      {/* Scene Selector */}
-      <div style={{ marginBottom: spacing.lg, position: 'relative' }}>
+      {/* Scene Selector Card */}
+      <Card style={{ marginBottom: cards.gapBetween, position: 'relative' }}>
         <label style={{
           display: 'block',
-          color: colors.textMuted,
-          marginBottom: spacing.xs,
-          fontSize: '14px',
-          fontWeight: 600,
+          color: modals.labelColor,
+          marginBottom: spacing.sm,
+          fontSize: modals.labelFontSize,
+          fontWeight: modals.labelFontWeight,
         }}>
-          Select Scene
+          Select Scene and click in-between lines of text to add an annotation
         </label>
         
-        <button
-          onClick={() => setShowSceneDropdown(!showSceneDropdown)}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: spacing.sm,
-            padding: `${spacing.xs} ${spacing.sm}`,
-            backgroundColor: colors.white,
-            border: `1px solid ${colors.textMuted}`,
-            borderRadius: '4px',
-            cursor: 'pointer',
-            width: '100%',
-            maxWidth: '300px',
-            fontSize: '14px',
-            color: colors.textPrimary,
-            transition: 'all 0.2s',
-          }}
-          onMouseEnter={(e) => e.currentTarget.style.borderColor = colors.textPrimary}
-          onMouseLeave={(e) => e.currentTarget.style.borderColor = colors.textMuted}
-        >
-          <span>{selectedScene?.title || 'Choose a scene...'}</span>
-          <ChevronDown size={16} />
-        </button>
+        <div style={{ position: 'relative' }}>
+          <button
+            onClick={() => setShowSceneDropdown(!showSceneDropdown)}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: spacing.sm,
+              padding: `${spacing.xs} ${spacing.sm}`,
+              backgroundColor: colors.white,
+              border: `1px solid ${colors.textMuted}`,
+              borderRadius: '4px',
+              cursor: 'pointer',
+              width: '100%',
+              maxWidth: '300px',
+              fontSize: '14px',
+              color: colors.textPrimary,
+              transition: 'all 0.2s',
+            }}
+            onMouseEnter={(e) => e.currentTarget.style.borderColor = colors.textPrimary}
+            onMouseLeave={(e) => e.currentTarget.style.borderColor = colors.textMuted}
+          >
+            <span>{selectedScene?.title || 'Choose a scene...'}</span>
+            <ChevronDown size={16} />
+          </button>
 
-        {showSceneDropdown && (
-          <>
-            <div
-              onClick={() => setShowSceneDropdown(false)}
-              style={{
-                position: 'fixed',
-                top: 0,
-                left: 0,
-                right: 0,
-                bottom: 0,
-                zIndex: 99,
-              }}
-            />
-            <div
-              style={{
-                position: 'absolute',
-                top: '100%',
-                left: 0,
-                marginTop: spacing.xs,
-                backgroundColor: colors.white,
-                border: `1px solid ${colors.textMuted}`,
-                borderRadius: '4px',
-                boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)',
-                zIndex: 100,
-                minWidth: '300px',
-                maxHeight: '300px',
-                overflowY: 'auto',
-              }}
-            >
-              {scenes.map((scene) => (
-                <button
-                  key={scene.id}
-                  onClick={() => loadScene(scene)}
-                  style={{
-                    display: 'block',
-                    width: '100%',
-                    padding: `${spacing.sm} ${spacing.md}`,
-                    backgroundColor: selectedScene?.id === scene.id ? colors.background : 'transparent',
-                    border: 'none',
-                    cursor: 'pointer',
-                    textAlign: 'left',
-                    color: colors.textPrimary,
-                    fontSize: '14px',
-                    transition: 'background 0.2s',
-                  }}
-                  onMouseEnter={(e) => {
-                    if (selectedScene?.id !== scene.id) {
-                      e.currentTarget.style.backgroundColor = colors.background
-                    }
-                  }}
-                  onMouseLeave={(e) => {
-                    if (selectedScene?.id !== scene.id) {
-                      e.currentTarget.style.backgroundColor = 'transparent'
-                    }
-                  }}
-                >
-                  <div style={{ fontWeight: 600 }}>Scene {scene.sequence}</div>
-                  <div style={{ fontSize: '12px', color: colors.textMuted }}>{scene.title}</div>
-                </button>
-              ))}
-            </div>
-          </>
-        )}
-      </div>
+          {showSceneDropdown && (
+            <>
+              <div
+                onClick={() => setShowSceneDropdown(false)}
+                style={{
+                  position: 'fixed',
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  zIndex: 99,
+                }}
+              />
+              <div
+                style={{
+                  position: 'absolute',
+                  top: '100%',
+                  left: 0,
+                  marginTop: spacing.xs,
+                  backgroundColor: colors.white,
+                  border: `1px solid ${colors.textMuted}`,
+                  borderRadius: '4px',
+                  boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)',
+                  zIndex: 100,
+                  maxHeight: '200px',
+                  overflowY: 'auto',
+                }}
+              >
+                {scenes.map((scene) => (
+                  <button
+                    key={scene.id}
+                    onClick={() => loadScene(scene)}
+                    style={{
+                      display: 'block',
+                      width: '100%',
+                      padding: `${spacing.xs} ${spacing.sm}`,
+                      backgroundColor: colors.white,
+                      border: 'none',
+                      borderBottom: `1px solid #E8E8E8`,
+                      cursor: 'pointer',
+                      textAlign: 'left',
+                      color: colors.textPrimary,
+                      fontSize: '14px',
+                      transition: 'background 0.2s',
+                    }}
+                    onMouseEnter={(e) => {
+                      if (selectedScene?.id !== scene.id) {
+                        e.currentTarget.style.backgroundColor = colors.background
+                      }
+                    }}
+                    onMouseLeave={(e) => {
+                      if (selectedScene?.id !== scene.id) {
+                        e.currentTarget.style.backgroundColor = 'transparent'
+                      }
+                    }}
+                  >
+                    <div style={{ fontWeight: 600 }}>Scene {scene.sequence}</div>
+                    <div style={{ fontSize: '12px', color: colors.textMuted }}>{scene.title}</div>
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+      </Card>
 
       {/* Script with Annotations */}
       {selectedScene && (
@@ -299,51 +299,49 @@ const StageDirectionsPage = ({ currentProject }) => {
               flexDirection: 'column',
             }}
           >
-            {/* Line 0 - Above script gap (only show if has chips) */}
-            {getAnnotationsForLine(0).length > 0 && (
-              <div
-                onMouseDown={() => handleMouseDown(0)}
-                onMouseUp={() => handleMouseUp(0)}
-                onDragOver={(e) => handleDragOver(e, 0)}
-                onDragLeave={handleDragLeave}
-                style={{
-                  minHeight: '24px',
-                  marginTop: '-8px',
-                  marginBottom: '5px',
-                  cursor: 'pointer',
-                  transition: 'all 0.2s',
-                  borderTop: hoverLineNumber === 0 ? `2px solid ${colors.button}` : 'transparent',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: spacing.xs,
-                }}
-              >
-                {/* Chips for line 0 - aligned right */}
-                {getAnnotationsForLine(0).map((annotation) => (
-                  <div
-                    key={annotation.id}
-                    onClick={() => handleChipClick(annotation)}
-                    style={{
-                      backgroundColor: annotation.color,
-                      color: colors.white,
-                      padding: `${spacing.xs} ${spacing.sm}`,
-                      borderRadius: '4px',
-                      fontSize: '14px',
-                      cursor: 'pointer',
-                      transition: 'all 0.2s',
-                      display: 'inline-block',
-                      maxWidth: '300px',
-                      marginLeft: 'auto',
-                    }}
-                    onMouseEnter={(e) => e.currentTarget.style.opacity = '0.8'}
-                    onMouseLeave={(e) => e.currentTarget.style.opacity = '1'}
-                    title="Click to edit"
-                  >
-                    {annotation.content}
-                  </div>
-                ))}
-              </div>
-            )}
+            {/* Line 0 - Above script gap (always clickable) */}
+            <div
+              onMouseDown={() => handleMouseDown(0)}
+              onMouseUp={() => handleMouseUp(0)}
+              onDragOver={(e) => handleDragOver(e, 0)}
+              onDragLeave={handleDragLeave}
+              style={{
+                minHeight: '24px',
+                marginTop: '-8px',
+                marginBottom: getAnnotationsForLine(0).length > 0 ? '5px' : '0px',
+                cursor: 'pointer',
+                transition: 'all 0.2s',
+                borderTop: hoverLineNumber === 0 ? `2px solid ${colors.button}` : 'transparent',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: spacing.xs,
+              }}
+            >
+              {/* Chips for line 0 - aligned right */}
+              {getAnnotationsForLine(0).map((annotation) => (
+                <div
+                  key={annotation.id}
+                  onClick={() => handleChipClick(annotation)}
+                  style={{
+                    backgroundColor: annotation.color,
+                    color: colors.white,
+                    padding: `${spacing.xs} ${spacing.sm}`,
+                    borderRadius: '4px',
+                    fontSize: '14px',
+                    cursor: 'pointer',
+                    transition: 'all 0.2s',
+                    display: 'inline-block',
+                    maxWidth: '300px',
+                    marginLeft: 'auto',
+                  }}
+                  onMouseEnter={(e) => e.currentTarget.style.opacity = '0.8'}
+                  onMouseLeave={(e) => e.currentTarget.style.opacity = '1'}
+                  title="Click to edit"
+                >
+                  {annotation.content}
+                </div>
+              ))}
+            </div>
 
             {/* Script lines with gaps */}
             {scriptLines.map((line, index) => {

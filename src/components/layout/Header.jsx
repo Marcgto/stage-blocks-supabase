@@ -1,7 +1,8 @@
 import React from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
-import { colors, spacing, typography, shadows, fonts } from '../../designTokens'
-import { Menu, Search, Bell, User } from 'lucide-react'
+import { colors, spacing, typography, shadows, fonts, headerButton } from '../../designTokens'
+import { Menu, Bell, User } from 'lucide-react'
+import ImpersonationSelector from '../common/ImpersonationSelector'
 
 const Header = ({
   mobileMenuOpen,
@@ -23,7 +24,7 @@ const Header = ({
         breadcrumbs.push({
           label: projectName,
           link: '/dashboard',
-          isActive: false
+          isActive: true
         })
       }
       breadcrumbs.push({
@@ -41,7 +42,7 @@ const Header = ({
       breadcrumbs.push({
         label: projectName,
         link: '/dashboard',
-        isActive: false
+        isActive: true
       })
     }
 
@@ -74,7 +75,7 @@ const Header = ({
       breadcrumbs.push({
         label: 'Stage Directions',
         link: '/stage-directions',
-        isActive: false
+        isActive: true
       })
       
       if (path.includes('/blocks')) {
@@ -94,7 +95,7 @@ const Header = ({
       breadcrumbs.push({
         label: 'Rehearsal Notes',
         link: '/rehearsal-notes',
-        isActive: false
+        isActive: true
       })
       
       if (path.includes('/most-recent')) {
@@ -120,33 +121,13 @@ const Header = ({
       breadcrumbs.push({
         label: 'Calendars',
         link: '/calendars',
-        isActive: false
+        isActive: true
       })
-      
-      if (path.includes('/rehearsal')) {
-        breadcrumbs.push({
-          label: 'Rehearsal Calendar',
-          link: '/calendars/rehearsal',
-          isActive: true
-        })
-      } else if (path.includes('/timeline')) {
-        breadcrumbs.push({
-          label: 'Production Timeline',
-          link: '/calendars/timeline',
-          isActive: true
-        })
-      } else if (path.includes('/events')) {
-        breadcrumbs.push({
-          label: 'Event Calendar',
-          link: '/calendars/events',
-          isActive: true
-        })
-      }
     } else if (path.includes('/communications')) {
       breadcrumbs.push({
         label: 'Communication & News',
         link: '/communications',
-        isActive: false
+        isActive: true
       })
       
       if (path.includes('/pm')) {
@@ -172,7 +153,7 @@ const Header = ({
       breadcrumbs.push({
         label: 'Show Cues',
         link: '/show-cues',
-        isActive: false
+        isActive: true
       })
       
       if (path.includes('/sound')) {
@@ -210,7 +191,7 @@ const Header = ({
       breadcrumbs.push({
         label: 'Equipment',
         link: '/equipment',
-        isActive: false
+        isActive: true
       })
       
       if (path.includes('/costume')) {
@@ -381,32 +362,10 @@ const Header = ({
         </div>
       )}
 
-      {/* Right controls (search, notifications, profile) */}
+      {/* Right controls (impersonation, notifications, profile) */}
       <div style={{ display: 'flex', alignItems: 'center', gap: isMobile ? '8px' : spacing.md, flex: '0 0 auto', marginLeft: isMobile ? 'auto' : spacing.lg }}>
-        {/* Search icon */}
-        <button
-          style={{
-            background: 'none',
-            border: 'none',
-            cursor: 'pointer',
-            color: isMobile ? colors.headerTextMobile : colors.sidebarBg,
-            padding: isMobile ? '2px 4px' : '4px 8px',
-            transition: 'opacity 0.2s',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-          onMouseEnter={(e) => {
-            if (!isMobile) {
-              e.currentTarget.style.opacity = '0.6'
-            } else {
-              e.currentTarget.style.opacity = '0.7'
-            }
-          }}
-          onMouseLeave={(e) => e.currentTarget.style.opacity = '1'}
-        >
-          <Search size={18} color={isMobile ? colors.headerTextMobile : colors.sidebarBg} />
-        </button>
+        {/* Impersonation selector - pass isMobile prop */}
+        <ImpersonationSelector isMobile={isMobile} />
 
         {/* Notifications icon */}
         <button
@@ -415,7 +374,7 @@ const Header = ({
             border: 'none',
             cursor: 'pointer',
             color: isMobile ? colors.headerTextMobile : colors.sidebarBg,
-            padding: isMobile ? '2px 4px' : '4px 8px',
+            padding: isMobile ? headerButton.paddingMobile : headerButton.paddingDesktop,
             transition: 'opacity 0.2s',
             display: 'flex',
             alignItems: 'center',
@@ -430,7 +389,7 @@ const Header = ({
           }}
           onMouseLeave={(e) => e.currentTarget.style.opacity = '1'}
         >
-          <Bell size={18} color={isMobile ? colors.headerTextMobile : colors.sidebarBg} />
+          <Bell size={headerButton.iconSize} color={isMobile ? colors.headerTextMobile : colors.sidebarBg} />
         </button>
 
         {/* User profile icon */}
@@ -440,7 +399,7 @@ const Header = ({
             border: 'none',
             cursor: 'pointer',
             color: isMobile ? colors.headerTextMobile : colors.sidebarBg,
-            padding: isMobile ? '2px 4px' : '4px 8px',
+            padding: isMobile ? headerButton.paddingMobile : headerButton.paddingDesktop,
             transition: 'background-color 0.2s, opacity 0.2s',
             borderRadius: '50%',
             width: isMobile ? '28px' : '32px',
@@ -466,7 +425,7 @@ const Header = ({
             }
           }}
         >
-          <User size={18} color={isMobile ? colors.headerTextMobile : colors.sidebarBg} />
+          <User size={headerButton.iconSize} color={isMobile ? colors.headerTextMobile : colors.sidebarBg} />
         </button>
       </div>
     </div>

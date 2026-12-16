@@ -1,14 +1,11 @@
 import React from 'react'
 import { colors, spacing, typography } from '../../designTokens'
 import Card from '../common/Card'
+import PageTemplate from '../layout/PageTemplate'
 
 const ComingSoon = ({ title, description, activeItem }) => {
   return (
-    <div style={{ maxWidth: '800px', margin: '0 auto' }}>
-      <h1 style={{ ...typography.h1, color: colors.textPrimary, marginBottom: spacing.lg }}>
-        {title}
-      </h1>
-
+    <PageTemplate title={title}>
       <Card>
         <div style={{ textAlign: 'center', padding: spacing.xl }}>
           <h2 style={{ ...typography.h2, color: colors.button, marginBottom: spacing.md }}>
@@ -22,7 +19,7 @@ const ComingSoon = ({ title, description, activeItem }) => {
           </p>
         </div>
       </Card>
-    </div>
+    </PageTemplate>
   )
 }
 

@@ -1,0 +1,123 @@
+/* ============================================
+   Calendar look (react-big-calendar overrides)
+   No hardcoded colors here: every value comes from designTokens.js,
+   passed in as CSS variables by CalendarPage.jsx.
+   ============================================ */
+
+.sb-calendar .rbc-calendar {
+  font-family: var(--sb-font);
+  color: var(--sb-text);
+}
+
+/* Toolbar (Today / Back / Next, month name, view buttons) */
+.sb-calendar .rbc-toolbar {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.sb-calendar .rbc-toolbar .rbc-toolbar-label {
+  font-weight: 600;
+  font-size: 18px;
+  color: var(--sb-header);
+}
+.sb-calendar .rbc-toolbar button {
+  font-family: var(--sb-font);
+  color: var(--sb-accent);
+  border-color: var(--sb-accent);
+  border-radius: 0;
+  font-size: 14px;
+}
+.sb-calendar .rbc-btn-group > button:first-child {
+  border-top-left-radius: var(--sb-radius);
+  border-bottom-left-radius: var(--sb-radius);
+}
+.sb-calendar .rbc-btn-group > button:last-child {
+  border-top-right-radius: var(--sb-radius);
+  border-bottom-right-radius: var(--sb-radius);
+}
+.sb-calendar .rbc-toolbar button:hover,
+.sb-calendar .rbc-toolbar button:focus {
+  background-color: var(--sb-today);
+  border-color: var(--sb-accent);
+}
+.sb-calendar .rbc-toolbar button.rbc-active,
+.sb-calendar .rbc-toolbar button.rbc-active:hover {
+  background-color: var(--sb-accent);
+  color: var(--sb-accent-text);
+  box-shadow: none;
+}
+
+/* Grid lines */
+.sb-calendar .rbc-month-view,
+.sb-calendar .rbc-time-view,
+.sb-calendar .rbc-agenda-view table.rbc-agenda-table,
+.sb-calendar .rbc-header,
+.sb-calendar .rbc-day-bg + .rbc-day-bg,
+.sb-calendar .rbc-month-row + .rbc-month-row,
+.sb-calendar .rbc-time-content,
+.sb-calendar .rbc-time-header-content,
+.sb-calendar .rbc-timeslot-group,
+.sb-calendar .rbc-day-slot .rbc-time-slot,
+.sb-calendar .rbc-time-content > * + * > * {
+  border-color: var(--sb-border);
+}
+.sb-calendar .rbc-month-view,
+.sb-calendar .rbc-time-view {
+  border-radius: var(--sb-radius);
+  overflow: hidden;
+}
+
+/* Day names */
+.sb-calendar .rbc-header {
+  color: var(--sb-header);
+  font-weight: 600;
+  font-size: 13px;
+  padding: 6px 0;
+}
+
+/* Today and days outside the month */
+.sb-calendar .rbc-today {
+  background-color: var(--sb-today);
+}
+.sb-calendar .rbc-off-range-bg {
+  background-color: var(--sb-offrange);
+}
+.sb-calendar .rbc-off-range {
+  color: var(--sb-muted);
+}
+.sb-calendar .rbc-date-cell {
+  font-size: 13px;
+  padding: 4px 6px;
+}
+.sb-calendar .rbc-now .rbc-button-link {
+  font-weight: 700;
+  color: var(--sb-accent);
+}
+
+/* Events (their color is set per type by CalendarPage) */
+.sb-calendar .rbc-event {
+  border-radius: 4px;
+  font-size: 13px;
+  padding: 2px 6px;
+}
+.sb-calendar .rbc-event.rbc-selected {
+  filter: brightness(0.9);
+}
+.sb-calendar .rbc-show-more {
+  color: var(--sb-accent);
+  font-size: 12px;
+}
+
+/* Current-time line in week/day view */
+.sb-calendar .rbc-current-time-indicator {
+  background-color: var(--sb-accent);
+}
+
+/* Agenda list */
+.sb-calendar .rbc-agenda-view table.rbc-agenda-table thead > tr > th {
+  color: var(--sb-header);
+  border-color: var(--sb-border);
+}
+.sb-calendar .rbc-agenda-view table.rbc-agenda-table tbody > tr > td + td,
+.sb-calendar .rbc-agenda-view table.rbc-agenda-table tbody > tr + tr {
+  border-color: var(--sb-border);
+}

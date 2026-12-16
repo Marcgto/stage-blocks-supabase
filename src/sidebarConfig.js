@@ -5,8 +5,8 @@ export const sidebarConfig = {
   // Main menu items with icons
   Dashboard: 'Theater',
   Projects: 'NotepadText',
+  Rehearsals: 'NotebookPen',
   'Stage Directions': 'MessageSquareText',
-  'Rehearsal Notes': 'NotebookPen',
   Calendars: 'CalendarDays',
   'Communication & News': 'Mail',
   'Show Cues': 'SkipForward',

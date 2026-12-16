@@ -23,15 +23,8 @@ export const menuConfig = [
       { label: 'Notes by Scenes', path: '/rehearsal-notes/by-scenes' },
     ],
   },
-  {
-    label: 'Calendars',
-    path: '/calendars',
-    submenu: [
-      { label: 'Rehearsal Calendar', path: '/calendars/rehearsal' },
-      { label: 'Production Timeline', path: '/calendars/timeline' },
-      { label: 'Event Calendar', path: '/calendars/events' },
-    ],
-  },
+  // One shared calendar page (filter chips switch between Rehearsal / Production / Community)
+  { label: 'Calendars', path: '/calendars' },
   {
     label: 'Communication & News',
     path: '/communications',

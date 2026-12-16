@@ -19,7 +19,7 @@ const PageTemplate = ({
     return () => window.removeEventListener('resize', handleResize)
   }, [])
 
-  const padding = isMobile ? pages.paddingMobile : pages.paddingDesktop
+  const padding = isMobile ? pages.outerPaddingMobile : pages.outerPaddingDesktop
 
   return (
     <div style={{ maxWidth: pages.maxWidth, margin: pages.marginH, padding }}>
