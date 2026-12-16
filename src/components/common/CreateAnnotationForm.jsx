@@ -10,6 +10,8 @@ const CreateAnnotationForm = ({ currentProject, scene, lineNumber, annotation, o
   const [showColorDropdown, setShowColorDropdown] = useState(false)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+  // Confirmed inside the form: browser pop-ups can be blocked or auto-cancelled
+  const [confirmingDelete, setConfirmingDelete] = useState(false)
   const isEditing = !!annotation
 
   // Populate form if editing
@@ -72,10 +74,6 @@ const CreateAnnotationForm = ({ currentProject, scene, lineNumber, annotation, o
   }
 
   const handleDelete = async () => {
-    if (!window.confirm('Are you sure you want to delete this annotation?')) {
-      return
-    }
-
     try {
       setLoading(true)
       setError('')
@@ -94,6 +92,19 @@ const CreateAnnotationForm = ({ currentProject, scene, lineNumber, annotation, o
     } finally {
       setLoading(false)
     }
+  }
+
+  if (confirmingDelete) {
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: cards.content.elementGap }}>
+        {error && <div style={{ color: colors.error }}>{error}</div>}
+        <div style={{ color: colors.textPrimary }}>Delete this note? This cannot be undone.</div>
+        <div style={{ display: 'flex', gap: cards.content.elementGap, justifyContent: 'flex-end', marginTop: spacing.sm }}>
+          <Button variant="secondary" onClick={() => setConfirmingDelete(false)} disabled={loading}>Back</Button>
+          <Button onClick={handleDelete} disabled={loading}>{loading ? 'Deleting...' : 'Delete'}</Button>
+        </div>
+      </div>
+    )
   }
 
   return (
@@ -249,10 +260,10 @@ const CreateAnnotationForm = ({ currentProject, scene, lineNumber, annotation, o
       {isEditing && (
         <div style={{ marginTop: spacing.lg, paddingTop: spacing.lg, borderTop: `1px solid ${colors.textMuted}` }}>
           <Button
-            onClick={handleDelete}
+            onClick={() => setConfirmingDelete(true)}
             disabled={loading}
           >
-            {loading ? 'Deleting...' : 'Delete Note'}
+            Delete Note
           </Button>
         </div>
       )}

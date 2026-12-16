@@ -1,12 +1,14 @@
-import React, { useState, useEffect, useMemo } from 'react'
+import React, { useState, useEffect, useMemo, useRef } from 'react'
+import { Plus } from 'lucide-react'
+import ToggleSwitch from '../components/common/ToggleSwitch'
+import CalendarToolbar, { stepDate } from '../components/common/CalendarToolbar'
 import { Calendar, dateFnsLocalizer } from 'react-big-calendar'
 import { format, parse, startOfWeek, getDay, addMonths, subMonths } from 'date-fns'
 import { enUS } from 'date-fns/locale'
 import 'react-big-calendar/lib/css/react-big-calendar.css'
 import '../styles/calendar.css'
-import { colors, cards, spacing, calendar, toggleChip, fonts, buttons } from '../designTokens'
+import { colors, cards, spacing, calendar, fonts, buttons } from '../designTokens'
 import Card from '../components/common/Card'
-import Button from '../components/common/Button'
 import Modal from '../components/common/Modal'
 import PageTemplate from '../components/layout/PageTemplate'
 import CreateEventForm from '../components/common/CreateEventForm'
@@ -43,10 +45,13 @@ const CalendarPage = ({ currentProject, initialTypes = ALL_TYPES }) => {
   const [windowWidth, setWindowWidth] = useState(typeof window !== 'undefined' ? window.innerWidth : 1024)
   const isMobile = windowWidth < 1024
   const [date, setDate] = useState(new Date())
-  const [view, setView] = useState(isMobile ? 'agenda' : 'month')
+  // Opens on Month, then remembers the last view picked on this device
+  const [view, setView] = useState(() => localStorage.getItem('calendarView') || 'month')
+  useEffect(() => { localStorage.setItem('calendarView', view) }, [view])
 
   const [selectedEvent, setSelectedEvent] = useState(null) // details popup
   const [form, setForm] = useState(null)                    // { event } or { defaultStart }
+  const [showOptions, setShowOptions] = useState(false)     // "Show" panel (filters)
 
   useEffect(() => {
     const handleResize = () => setWindowWidth(window.innerWidth)
@@ -97,10 +102,16 @@ const CalendarPage = ({ currentProject, initialTypes = ALL_TYPES }) => {
     return false
   }
 
+  // "My schedule" = only events I'm called for. Until clicked, PMs start on the full project.
+  const [chosenScope, setChosenScope] = useState(null) // null | 'mine' | 'all'
+  const scope = chosenScope || (canEditCalendar ? 'all' : 'mine')
+  const isCalled = (row) => !!myMember && !!row.participant_ids?.includes(myMember.id)
+
   const events = useMemo(() => {
-    const visibleRows = rows.filter((row) => activeTypes.includes(row.event_type) && canSee(row))
+    const visibleRows = rows.filter((row) =>
+      activeTypes.includes(row.event_type) && canSee(row) && (scope === 'all' || isCalled(row)))
     return expandEvents(visibleRows, subMonths(date, 2), addMonths(date, 2))
-  }, [rows, activeTypes, date, canEditCalendar, myMember?.id])
+  }, [rows, activeTypes, date, canEditCalendar, myMember?.id, scope])
 
   const toggleType = (type) =>
     setActiveTypes((types) => (types.includes(type) ? types.filter((t) => t !== type) : [...types, type]))
@@ -120,7 +131,24 @@ const CalendarPage = ({ currentProject, initialTypes = ALL_TYPES }) => {
     setForm({ defaultStart: slotStart })
   }
 
+  // Phone: swipe left/right to move to the next/previous screen
+  const touchStart = useRef(null)
+  const handleTouchStart = (e) => {
+    touchStart.current = { x: e.touches[0].clientX, y: e.touches[0].clientY }
+  }
+  const handleTouchEnd = (e) => {
+    if (!touchStart.current) return
+    const dx = e.changedTouches[0].clientX - touchStart.current.x
+    const dy = e.changedTouches[0].clientY - touchStart.current.y
+    touchStart.current = null
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      setDate((d) => stepDate(d, view, dx < 0 ? 1 : -1))
+    }
+  }
+
   const eventStyle = (event) => {
+    // Agenda is a plain list: keep normal text colors, no colored background
+    if (view === 'agenda') return { style: { backgroundColor: 'transparent', color: colors.textPrimary } }
     const color = (calendar.eventTypes[event.row.event_type] || calendar.eventTypes.rehearsal).color
     return { style: { backgroundColor: color, borderColor: color } }
   }
@@ -131,43 +159,30 @@ const CalendarPage = ({ currentProject, initialTypes = ALL_TYPES }) => {
 
   return (
     <PageTemplate errorMessage={error} successMessage={success} isLoading={loading}>
-      <Card>
-        {/* Filters + Add button */}
-        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: cards.content.elementGap, marginBottom: cards.content.elementGap }}>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: spacing.xs }}>
-            {ALL_TYPES.map((type) => {
-              const { label, color } = calendar.eventTypes[type]
-              const selected = activeTypes.includes(type)
-              return (
-                <button
-                  key={type}
-                  type="button"
-                  onClick={() => toggleType(type)}
-                  style={{
-                    padding: toggleChip.padding,
-                    borderRadius: toggleChip.borderRadius,
-                    fontSize: toggleChip.fontSize,
-                    fontWeight: toggleChip.fontWeight,
-                    border: `1px solid ${color}`,
-                    backgroundColor: selected ? color : toggleChip.bg,
-                    color: selected ? toggleChip.selectedText : color,
-                    cursor: 'pointer',
-                    transition: 'all 0.2s',
-                  }}
-                >
-                  {label}
-                </button>
-              )
-            })}
+      <Card style={{
+        paddingLeft: isMobile ? calendar.cardPaddingXMobile : calendar.cardPaddingXDesktop,
+        paddingRight: isMobile ? calendar.cardPaddingXMobile : calendar.cardPaddingXDesktop,
+      }}>
+        <CalendarToolbar
+          date={date}
+          view={view}
+          onDateChange={setDate}
+          onViewChange={setView}
+          onOpenOptions={() => setShowOptions(true)}
+          hasFilters={scope === 'mine' || activeTypes.length < ALL_TYPES.length}
+        />
+
+        {scope === 'mine' && !loading && !myMember && (
+          <div style={{ color: colors.textMuted, marginBottom: cards.content.elementGap }}>
+            Your login email isn't in this project's Cast & Crew, so My schedule is empty.
           </div>
-          {canEditCalendar && (
-            <Button onClick={() => setForm({ defaultStart: null })}>Add Event</Button>
-          )}
-        </div>
+        )}
 
         {/* The calendar (styled from design tokens via CSS variables, see styles/calendar.css) */}
         <div
           className="sb-calendar"
+          onTouchStart={handleTouchStart}
+          onTouchEnd={handleTouchEnd}
           style={{
             height: calendar.height,
             minHeight: calendar.minHeight,
@@ -184,6 +199,7 @@ const CalendarPage = ({ currentProject, initialTypes = ALL_TYPES }) => {
           }}
         >
           <Calendar
+            toolbar={false}
             localizer={localizer}
             events={events}
             date={date}
@@ -200,6 +216,39 @@ const CalendarPage = ({ currentProject, initialTypes = ALL_TYPES }) => {
           />
         </div>
       </Card>
+
+      {/* Floating "add event" button (PMs) */}
+      {canEditCalendar && (
+        <button
+          type="button"
+          title="Add event"
+          aria-label="Add event"
+          onClick={() => setForm({ defaultStart: null })}
+          style={{
+            position: 'fixed', right: calendar.fabOffset, bottom: calendar.fabOffset, zIndex: calendar.fabZIndex,
+            width: calendar.fabSize, height: calendar.fabSize, borderRadius: '50%', border: 'none',
+            display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer',
+            backgroundColor: colors.button, color: colors.white, boxShadow: '0 4px 12px rgba(0, 0, 0, 0.25)',
+          }}
+        >
+          <Plus size={28} />
+        </button>
+      )}
+
+      {/* What to show: my schedule + event types */}
+      <Modal isOpen={showOptions} onClose={() => setShowOptions(false)} title="Show">
+        <ToggleSwitch label="Only my schedule" checked={scope === 'mine'} onChange={(on) => setChosenScope(on ? 'mine' : 'all')} />
+        <div style={{ borderTop: `1px solid ${calendar.gridBorder}`, margin: `${spacing.xs} 0` }} />
+        {ALL_TYPES.map((type) => (
+          <ToggleSwitch
+            key={type}
+            label={calendar.eventTypes[type].label}
+            color={calendar.eventTypes[type].color}
+            checked={activeTypes.includes(type)}
+            onChange={() => toggleType(type)}
+          />
+        ))}
+      </Modal>
 
       {/* Event details (everyone) */}
       <Modal isOpen={!!selectedEvent && !form} onClose={() => setSelectedEvent(null)} title={selectedEvent?.title}>

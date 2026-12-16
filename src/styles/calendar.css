@@ -121,3 +121,44 @@
 .sb-calendar .rbc-agenda-view table.rbc-agenda-table tbody > tr + tr {
   border-color: var(--sb-border);
 }
+
+/* Phones: let the agenda list wrap so it never scrolls sideways */
+@media (max-width: 600px) {
+  /* Month grid chips: tight padding and smaller text so more of the name fits (like Google) */
+  .sb-calendar .rbc-month-view .rbc-row-segment {
+    padding: 0;
+  }
+  .sb-calendar .rbc-month-view .rbc-event {
+    padding: 2px 1px;
+    font-size: 11px;
+    border-radius: 3px;
+  }
+  /* Cut off at the edge instead of "...", which wastes two or three letters */
+  .sb-calendar .rbc-month-view .rbc-event-content {
+    text-overflow: clip;
+  }
+
+  /* No "Date / Time / Event" heading row on phones: it can't line up and isn't needed */
+  .sb-calendar .rbc-agenda-view > table.rbc-agenda-table {
+    display: none;
+  }
+  .sb-calendar .rbc-agenda-view table.rbc-agenda-table thead > tr > th,
+  .sb-calendar .rbc-agenda-view table.rbc-agenda-table tbody > tr > td {
+    padding: 8px 6px;
+    font-size: 13px;
+  }
+  .sb-calendar .rbc-agenda-view .rbc-agenda-date-cell,
+  .sb-calendar .rbc-agenda-view .rbc-agenda-time-cell {
+    white-space: normal;
+    width: 1%;
+    min-width: 72px;
+  }
+  .sb-calendar .rbc-agenda-view .rbc-agenda-time-cell {
+    min-width: 116px;
+    white-space: nowrap;
+  }
+  .sb-calendar .rbc-agenda-view .rbc-agenda-event-cell {
+    width: auto;
+    overflow-wrap: anywhere;
+  }
+}

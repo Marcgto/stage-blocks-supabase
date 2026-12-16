@@ -23,8 +23,9 @@ export const menuConfig = [
       { label: 'Notes by Scenes', path: '/rehearsal-notes/by-scenes' },
     ],
   },
-  // One shared calendar page (filter chips switch between Rehearsal / Production / Community)
-  { label: 'Calendars', path: '/calendars' },
+  // One shared calendar page (the "Show" panel filters Rehearsal / Production / Community).
+  // hideSubHeader: nothing to switch between, so the sub-header bar is not shown.
+  { label: 'Calendars', path: '/calendars', hideSubHeader: true },
   {
     label: 'Communication & News',
     path: '/communications',

@@ -36,7 +36,9 @@ export default function SubHeader() {
     return false
   })
 
-  // Always render subheader
+  // Sections with nothing to switch between can turn it off (hideSubHeader in menuConfig)
+  if (activeMenu?.hideSubHeader) return null
+
   return (
     <div
       style={{

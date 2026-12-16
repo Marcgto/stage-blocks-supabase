@@ -4,6 +4,7 @@ import { MapPin, Link as LinkIcon, Clock, Repeat, Users, Eye } from 'lucide-reac
 import { colors, spacing, modals, cards, calendar, typography } from '../../designTokens'
 import Button from './Button'
 import Chip from './Chip'
+import { ParticipantSummary } from './MemberSelect'
 import { describeRule } from '../../utils/recurrence'
 
 const VISIBILITY_LABELS = {
@@ -91,11 +92,7 @@ const EventDetails = ({ event, members = [], canEdit = false, onEdit, onClose })
           <p style={{ ...labelStyle, display: 'flex', alignItems: 'center', gap: spacing.xs }}>
             <Users size={14} /> Participants ({participants.length})
           </p>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: spacing.xs }}>
-            {participants.map((m) => (
-              <Chip key={m.id} label={m.name} backgroundColor={m.cast_color || colors.burgundy} />
-            ))}
-          </div>
+          <ParticipantSummary members={members} selectedIds={row.participant_ids || []} />
         </div>
       )}
 

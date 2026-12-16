@@ -1,11 +1,12 @@
 import React, { useState } from 'react'
 import { format } from 'date-fns'
-import { colors, spacing, modals, cards, calendar, toggleChip } from '../../designTokens'
+import { colors, spacing, modals, cards, calendar, toggleChip, inputs } from '../../designTokens'
 import Input from './Input'
 import Button from './Button'
+import MemberSelect, { PARTICIPANT_GROUPS } from './MemberSelect'
 import { supabase } from '../../lib/supabase'
 import {
-  WEEKDAYS, weekdayOf, emptyRecurrence, buildRule, ruleToForm, endSeriesBefore, isFirstOccurrence,
+  weekdayOf, emptyRecurrence, buildRule, ruleToForm, endSeriesBefore, isFirstOccurrence, countBefore, moveDate,
 } from '../../utils/recurrence'
 
 const VISIBILITY_OPTIONS = [
@@ -30,13 +31,8 @@ const SCOPE_OPTIONS = [
   { value: 'all', label: 'All events' },
 ]
 
-// Quick participant groups, based on project_members.tags
-const GROUPS = [
-  { key: 'all', label: 'All', match: () => true },
-  { key: 'cast', label: 'Cast', match: (m) => m.tags?.includes('cast') },
-  { key: 'crew', label: 'Crew', match: (m) => m.tags?.some((t) => t.startsWith('crew:')) },
-  { key: 'pm', label: 'PMs', match: (m) => m.tags?.includes('project_manager') },
-]
+// Quick participant groups (All + the shared Cast / Crew / PMs groups)
+const GROUPS = [{ key: 'all', label: 'All', match: () => true }, ...PARTICIPANT_GROUPS]
 
 const toDateInput = (d) => format(d, 'yyyy-MM-dd')
 const toTimeInput = (d) => format(d, 'HH:mm')
@@ -92,7 +88,9 @@ const twoColumns = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, min
 const CreateEventForm = ({ currentProject, members = [], event = null, defaultStart = null, defaultType = 'rehearsal', onSuccess, onCancel }) => {
   const isEditing = !!event
   const row = event?.row
-  const initialStart = event?.start || defaultStart || new Date()
+  // "Add Event" button: next full hour (like Google Calendar)
+  const nextHour = () => { const d = new Date(); d.setHours(d.getHours() + 1, 0, 0, 0); return d }
+  const initialStart = event?.start || defaultStart || nextHour()
   const initialEnd = event?.end || new Date(initialStart.getTime() + 2 * 60 * 60 * 1000)
 
   const [title, setTitle] = useState(row?.title || '')
@@ -102,6 +100,8 @@ const CreateEventForm = ({ currentProject, members = [], event = null, defaultSt
   const [startTime, setStartTime] = useState(toTimeInput(initialStart))
   const [endDate, setEndDate] = useState(toDateInput(initialEnd))
   const [endTime, setEndTime] = useState(toTimeInput(initialEnd))
+  // Timed events show one date; the end date appears only when the event spans days, or on request
+  const [showEndDate, setShowEndDate] = useState(toDateInput(initialStart) !== toDateInput(initialEnd))
   const [recurrence, setRecurrence] = useState(
     row?.recurrence_rule ? ruleToForm(row.recurrence_rule, initialStart) : emptyRecurrence(initialStart)
   )
@@ -119,10 +119,7 @@ const CreateEventForm = ({ currentProject, members = [], event = null, defaultSt
   const isRecurringRow = !!row?.recurrence_rule
   const updateRecurrence = (changes) => setRecurrence((r) => ({ ...r, ...changes }))
 
-  // ---------- Participants ----------
-  const toggleParticipant = (id) =>
-    setParticipantIds((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]))
-
+  // ---------- Participants (quick groups; individuals are picked in MemberSelect) ----------
   const groupMembers = (group) => members.filter(group.match)
   const isGroupSelected = (group) => {
     const ids = groupMembers(group).map((m) => m.id)
@@ -134,18 +131,43 @@ const CreateEventForm = ({ currentProject, members = [], event = null, defaultSt
     else setParticipantIds((cur) => [...new Set([...cur, ...ids])])
   }
 
+  // A repeating event has no separate end date: "Ends" under Repeat says when the series stops
+  const repeats = recurrence.freq !== 'none'
+  const usesEndDate = showEndDate && !repeats
+  // Did the user change the repeat settings? (the weekday just follows the date, so it's ignored)
+  const settings = (r) => buildRule({ ...r, weekdays: [] })
+  const ruleChanged = isRecurringRow && settings(recurrence) !== settings(ruleToForm(row.recurrence_rule, initialStart))
+  // A weekly event repeats on the weekday of its date (no separate day picker)
+  const ruleFromForm = () => buildRule({ ...recurrence, weekdays: [weekdayOf(getTimes().start)] })
+
   // ---------- Building what gets saved ----------
   const getTimes = () => {
     if (allDay) return { start: combine(startDate, '00:00'), end: combine(endDate, '23:59', 59) }
-    return { start: combine(startDate, startTime), end: combine(endDate, endTime) }
+    const start = combine(startDate, startTime)
+    if (usesEndDate) return { start, end: combine(endDate, endTime) }
+    // One date only: an end time earlier than the start means it ends the next day
+    const end = combine(startDate, endTime)
+    if (end <= start) end.setDate(end.getDate() + 1)
+    return { start, end }
+  }
+
+  // Moving the start time keeps the event's length (like Google Calendar)
+  const changeStartTime = (value) => {
+    if (value && startTime && endTime) {
+      const toMin = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5))
+      const length = (toMin(endTime) - toMin(startTime) + 1440) % 1440
+      const newEnd = (toMin(value) + length) % 1440
+      setEndTime(`${String(Math.floor(newEnd / 60)).padStart(2, '0')}:${String(newEnd % 60).padStart(2, '0')}`)
+    }
+    setStartTime(value)
   }
 
   const validate = () => {
     if (!title.trim()) return 'Name is required'
-    if (!startDate || !endDate || (!allDay && (!startTime || !endTime))) return 'Date and time are required'
+    if (!startDate || ((allDay || usesEndDate) && !endDate) || (!allDay && (!startTime || !endTime))) return 'Date and time are required'
     const { start, end } = getTimes()
     if (end < start) return 'The event must end after it starts'
-    if (recurrence.freq === 'weekly' && recurrence.weekdays.length === 0) return 'Pick at least one day for the weekly repeat'
+    if (repeats && end - start > 24 * 60 * 60 * 1000) return 'A repeating event can\'t last more than a day. Use "Ends" under Repeat to set when it stops.'
     if (recurrence.freq !== 'none' && recurrence.endType === 'on' && !recurrence.untilDate) return 'Pick the date the repeat ends'
     return ''
   }
@@ -189,13 +211,14 @@ const CreateEventForm = ({ currentProject, members = [], event = null, defaultSt
     e.preventDefault()
     const problem = validate()
     if (problem) { setError(problem); return }
-    if (isEditing && isRecurringRow) { setScope('this'); setScopeAction('save'); return }
+    if (isEditing && isRecurringRow) { setScope(ruleChanged ? 'following' : 'this'); setScopeAction('save'); return }
+    // (the scope step explains that repeat changes don't apply to "This event")
     saveSimple()
   }
 
   // New event, or editing an event that doesn't repeat
   const saveSimple = () => run(async () => {
-    const fields = { ...buildFields(), recurrence_rule: buildRule(recurrence) }
+    const fields = { ...buildFields(), recurrence_rule: ruleFromForm() }
     if (isEditing) check(await supabase.from('calendar_events').update(fields).eq('id', row.id))
     else check(await supabase.from('calendar_events').insert([fields]))
   })
@@ -215,32 +238,67 @@ const CreateEventForm = ({ currentProject, members = [], event = null, defaultSt
         ...fields, recurrence_rule: null, series_id: row.id, original_start_at: occurrence.toISOString(),
       }]))
     } else if (effective === 'following') {
-      // Stop the old series before this date, start a new series from here
+      // Stop the old series before this date, start a new series from here.
+      // Dates already edited on their own stay as they are, and move to the new series.
+      const newStart = new Date(fields.start_at)
+      const later = (d) => new Date(d).getTime() >= occurrence.getTime()
+      const move = (d) => moveDate(d, occurrence, newStart).toISOString()
+
+      // "After N times" unchanged: the new series only gets the dates that are left
+      const original = ruleToForm(row.recurrence_rule, initialStart)
+      const keepsCount = original.endType === 'after' && recurrence.endType === 'after' && Number(recurrence.count) === Number(original.count)
+      const count = keepsCount ? Math.max(1, original.count - countBefore(row, occurrence)) : recurrence.count
+
+      const { data: created, error: insertError } = await supabase.from('calendar_events').insert([{
+        ...fields,
+        recurrence_rule: buildRule({ ...recurrence, count, weekdays: [weekdayOf(newStart)] }),
+        recurrence_exceptions: (row.recurrence_exceptions || []).filter(later).map(move),
+      }]).select()
+      if (insertError) throw insertError
+
+      await moveOverrides(occurrence, created[0].id, move)
       check(await supabase.from('calendar_events')
         .update({ recurrence_rule: endSeriesBefore(row, occurrence) })
         .eq('id', row.id))
-      check(await supabase.from('calendar_events').insert([{ ...fields, recurrence_rule: buildRule(recurrence) }]))
     } else {
-      // Whole series: move it by the same amount this date was moved
-      const shift = new Date(fields.start_at).getTime() - occurrence.getTime()
-      const duration = new Date(fields.end_at).getTime() - new Date(fields.start_at).getTime()
-      const seriesStart = new Date(new Date(row.start_at).getTime() + shift)
+      // Whole series: move it the same way this date was moved
+      const newStart = new Date(fields.start_at)
+      const move = (d) => moveDate(d, occurrence, newStart).toISOString()
+      const duration = new Date(fields.end_at).getTime() - newStart.getTime()
+      const seriesStart = moveDate(row.start_at, occurrence, newStart)
       check(await supabase.from('calendar_events').update({
         ...fields,
         start_at: seriesStart.toISOString(),
         end_at: new Date(seriesStart.getTime() + duration).toISOString(),
-        recurrence_rule: buildRule(recurrence),
-        recurrence_exceptions: (row.recurrence_exceptions || []).map((d) => new Date(new Date(d).getTime() + shift).toISOString()),
+        recurrence_rule: ruleFromForm(),
+        recurrence_exceptions: (row.recurrence_exceptions || []).map(move),
       }).eq('id', row.id))
+      await moveOverrides(new Date(0), row.id, move)
     }
   })
+
+  // Re-link the individually edited dates (from `since` on) so the series doesn't recreate them
+  const moveOverrides = async (since, seriesId, move) => {
+    const { data, error: readError } = await supabase.from('calendar_events')
+      .select('id, original_start_at').eq('series_id', row.id).eq('project_id', currentProject.id)
+    if (readError) throw readError
+    for (const override of data) {
+      if (new Date(override.original_start_at) < since) continue
+      check(await supabase.from('calendar_events')
+        .update({ series_id: seriesId, original_start_at: move(override.original_start_at) })
+        .eq('id', override.id))
+    }
+  }
 
   // ---------- Delete ----------
   const handleDelete = () => {
     if (isRecurringRow) { setScope('this'); setScopeAction('delete'); return }
-    if (!window.confirm(`Delete "${row.title}"?`)) return
-    run(async () => check(await supabase.from('calendar_events').delete().eq('id', row.id)), 'Event deleted')
+    setScopeAction('confirmDelete')
   }
+
+  // Confirmed inside the form: browser pop-ups can be blocked or auto-cancelled
+  const deleteSingle = () =>
+    run(async () => check(await supabase.from('calendar_events').delete().eq('id', row.id)), 'Event deleted')
 
   const deleteWithScope = (chosen) => run(async () => {
     const occurrence = event.occurrenceStart
@@ -250,6 +308,10 @@ const CreateEventForm = ({ currentProject, members = [], event = null, defaultSt
         .update({ recurrence_exceptions: [...(row.recurrence_exceptions || []), occurrence.toISOString()] })
         .eq('id', row.id))
     } else if (effective === 'following') {
+      // Also removes later dates that were edited on their own
+      check(await supabase.from('calendar_events').delete()
+        .eq('series_id', row.id).eq('project_id', currentProject.id)
+        .gte('original_start_at', occurrence.toISOString()))
       check(await supabase.from('calendar_events')
         .update({ recurrence_rule: endSeriesBefore(row, occurrence) })
         .eq('id', row.id))
@@ -271,6 +333,20 @@ const CreateEventForm = ({ currentProject, members = [], event = null, defaultSt
     </div>
   )
 
+  // ---------- Delete confirmation (one-time events) ----------
+  if (scopeAction === 'confirmDelete') {
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: cards.content.elementGap }}>
+        {errorBox}
+        <div style={{ color: colors.textPrimary }}>Delete "{row.title}"? This cannot be undone.</div>
+        <div style={{ display: 'flex', gap: cards.content.elementGap, justifyContent: 'flex-end', marginTop: spacing.sm }}>
+          <Button variant="secondary" onClick={() => setScopeAction(null)} disabled={loading}>Back</Button>
+          <Button onClick={deleteSingle} disabled={loading}>{loading ? 'Deleting...' : 'Delete'}</Button>
+        </div>
+      </div>
+    )
+  }
+
   // ---------- "Which events?" step (repeating events) ----------
   if (scopeAction) {
     return (
@@ -288,6 +364,11 @@ const CreateEventForm = ({ currentProject, members = [], event = null, defaultSt
             />
           ))}
         </div>
+        {scopeAction === 'save' && ruleChanged && scope === 'this' && (
+          <div style={{ color: colors.textMuted, fontSize: modals.labelFontSize }}>
+            Only this date will change. Your new repeat setting is not applied.
+          </div>
+        )}
         <div style={{ display: 'flex', gap: cards.content.elementGap, justifyContent: 'flex-end', marginTop: spacing.sm }}>
           <Button variant="secondary" onClick={() => setScopeAction(null)} disabled={loading}>Back</Button>
           <Button
@@ -328,33 +409,74 @@ const CreateEventForm = ({ currentProject, members = [], event = null, defaultSt
           <input type="checkbox" checked={allDay} onChange={(e) => setAllDay(e.target.checked)} disabled={loading} />
           All day
         </label>
-        <div style={twoColumns}>
-          <Input type="date" value={startDate} disabled={loading}
-            onChange={(e) => {
-              setStartDate(e.target.value)
-              if (e.target.value && e.target.value > endDate) setEndDate(e.target.value)
-            }} />
-          {!allDay && <Input type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} disabled={loading} />}
+        {/* One line, like Google Calendar: date, start – end (all day: date – end date) */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: spacing.xs, flexWrap: 'wrap' }}>
+          <div style={{ flex: '1 1 150px', minWidth: 0 }}>
+            <Input type="date" value={startDate} disabled={loading}
+              onChange={(e) => {
+                setStartDate(e.target.value)
+                if (e.target.value && (e.target.value > endDate || (!allDay && !showEndDate))) setEndDate(e.target.value)
+              }} />
+          </div>
+          {allDay ? (
+            <>
+              <span style={{ color: colors.textMuted }}>–</span>
+              <div style={{ flex: '2 1 150px' }}>
+                <Input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} disabled={loading} />
+              </div>
+            </>
+          ) : (
+            <>
+              {/* Start – end stay together; on narrow screens they move under the date as a pair */}
+              <div style={{ flex: '2 1 240px', display: 'flex', alignItems: 'center', gap: spacing.xs, minWidth: 0 }}>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <Input type="time" value={startTime} onChange={(e) => changeStartTime(e.target.value)} disabled={loading} />
+                </div>
+                <span style={{ color: colors.textMuted }}>–</span>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <Input type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} disabled={loading} />
+                </div>
+              </div>
+              {usesEndDate && (
+                <div style={{ flex: '1 1 150px', minWidth: 0 }}>
+                  <Input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} disabled={loading} />
+                </div>
+              )}
+            </>
+          )}
         </div>
-        <div style={{ ...twoColumns, marginTop: spacing.xs }}>
-          <Input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} disabled={loading} />
-          {!allDay && <Input type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} disabled={loading} />}
-        </div>
+        {!allDay && !repeats && (
+          <button type="button" disabled={loading}
+            onClick={() => {
+              if (!showEndDate) setEndDate(startDate)
+              setShowEndDate(!showEndDate)
+            }}
+            style={{ background: 'none', border: 'none', padding: 0, marginTop: spacing.xs, cursor: 'pointer', color: colors.button, fontSize: modals.labelFontSize, fontFamily: 'inherit' }}>
+            {showEndDate ? 'Remove end date' : '+ Add end date'}
+          </button>
+        )}
       </div>
 
-      {/* Repeat */}
-      <div>
+      {/* Repeat (not offered for a single date that was split off a series) */}
+      <div style={{ display: row?.series_id && !isRecurringRow ? 'none' : 'block' }}>
         <Label>Repeat</Label>
-        <div style={chipRow}>
+        <select value={recurrence.freq} disabled={loading}
+          onChange={(e) => updateRecurrence({ freq: e.target.value })}
+          style={{
+            width: '100%',
+            height: inputs.small.height,
+            padding: `0 ${inputs.small.paddingHorizontal}`,
+            borderRadius: inputs.borderRadius,
+            border: `1px solid ${inputs.border}`,
+            backgroundColor: inputs.bg,
+            color: inputs.text,
+            fontSize: '16px',
+            fontFamily: 'inherit',
+          }}>
           {FREQUENCY_OPTIONS.map((option) => (
-            <ToggleChip key={option.value} label={option.label} selected={recurrence.freq === option.value}
-              onClick={() => updateRecurrence({
-                freq: option.value,
-                weekdays: recurrence.weekdays.length ? recurrence.weekdays : [weekdayOf(getTimes().start)],
-              })}
-              disabled={loading} />
+            <option key={option.value} value={option.value}>{option.label}</option>
           ))}
-        </div>
+        </select>
 
         {recurrence.freq !== 'none' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: spacing.xs, marginTop: spacing.xs }}>
@@ -366,20 +488,6 @@ const CreateEventForm = ({ currentProject, members = [], event = null, defaultSt
               </div>
               {INTERVAL_UNITS[recurrence.freq]}
             </div>
-
-            {recurrence.freq === 'weekly' && (
-              <div style={chipRow}>
-                {WEEKDAYS.map((day) => (
-                  <ToggleChip key={day.value} label={day.short} selected={recurrence.weekdays.includes(day.value)}
-                    onClick={() => updateRecurrence({
-                      weekdays: recurrence.weekdays.includes(day.value)
-                        ? recurrence.weekdays.filter((d) => d !== day.value)
-                        : [...recurrence.weekdays, day.value],
-                    })}
-                    disabled={loading} />
-                ))}
-              </div>
-            )}
 
             <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: spacing.xs, fontSize: modals.labelFontSize, color: colors.textPrimary }}>
               Ends
@@ -432,12 +540,7 @@ const CreateEventForm = ({ currentProject, members = [], event = null, defaultSt
                   onClick={() => toggleGroup(group)} disabled={loading || groupMembers(group).length === 0} />
               ))}
             </div>
-            <div style={chipRow}>
-              {members.map((m) => (
-                <ToggleChip key={m.id} label={m.name} color={m.cast_color || colors.burgundy}
-                  selected={participantIds.includes(m.id)} onClick={() => toggleParticipant(m.id)} disabled={loading} />
-              ))}
-            </div>
+            <MemberSelect members={members} selectedIds={participantIds} onChange={setParticipantIds} disabled={loading} />
           </>
         )}
       </div>

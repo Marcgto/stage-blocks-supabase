@@ -270,7 +270,22 @@ export const toggleChip = {
 };
 
 // Calendar (shared by Calendars and Rehearsals > Rehearsal Calendar)
+export const toggleSwitch = {
+  width: '40px',
+  height: '22px',
+  knob: '16px',
+  gap: '3px',
+  offBg: '#CCCCCC',
+  labelFontSize: '15px',
+};
+
 export const calendar = {
+  cardPaddingXMobile: '4px',   // slimmer card sides so the grid gets more room
+  cardPaddingXDesktop: '8px',
+  iconButtonSize: '36px',
+  fabSize: '56px',
+  fabOffset: '24px',
+  fabZIndex: 40,
   height: '75vh',
   minHeight: '600px',
   timeZone: 'America/Toronto',
@@ -291,4 +306,4 @@ export const crewRoles = [
   'Lighting Technician', 'Sound Technician', 'Musician', 'Technician', 'Other',
 ];
 
-export default { colors, castColors, buttons, headerButton, inputs, cards, pages, fonts, spacing, typography, borders, shadows, components, responsive, crewRoles, modals, removeButton, toggleChip, calendar };
+export default { colors, castColors, buttons, headerButton, inputs, cards, pages, fonts, spacing, typography, borders, shadows, components, responsive, crewRoles, modals, removeButton, toggleChip, toggleSwitch, calendar };

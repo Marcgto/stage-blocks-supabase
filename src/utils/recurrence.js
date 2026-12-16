@@ -113,6 +113,20 @@ export const endSeriesBefore = (row, occurrenceStart) => {
   return RRule.optionsToString(options)
 }
 
+// How many dates a series has before the given one (used to split an "After N times" series)
+export const countBefore = (row, occurrenceStart) =>
+  ruleForEvent(row).between(toFakeUTC(new Date(row.start_at)), toFakeUTC(occurrenceStart), true)
+    .filter((d) => d < toFakeUTC(occurrenceStart)).length
+
+// When a series moves from `from` to `to`, move another of its dates the same way:
+// same number of days, new clock time (safe across daylight saving changes)
+export const moveDate = (date, from, to) => {
+  const dayOf = (d) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())
+  const days = Math.round((dayOf(to) - dayOf(from)) / 86400000)
+  const d = new Date(date)
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + days, to.getHours(), to.getMinutes(), to.getSeconds())
+}
+
 // Is this date the very first one of the series?
 export const isFirstOccurrence = (row, occurrenceStart) =>
   new Date(row.start_at).getTime() === occurrenceStart.getTime()
