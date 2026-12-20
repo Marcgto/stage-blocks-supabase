@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
-import { format } from 'date-fns'
+import { addDays } from 'date-fns'
+import { dateInputValue, timeInputValue, combineInZone, nextFullHour, toZoned, fromZoned, zoneLabel } from '../../utils/timeZone'
 import { colors, spacing, modals, cards, calendar, toggleChip, inputs } from '../../designTokens'
 import Input from './Input'
 import Button from './Button'
@@ -34,16 +35,13 @@ const SCOPE_OPTIONS = [
 // Quick participant groups (All + the shared Cast / Crew / PMs groups)
 const GROUPS = [{ key: 'all', label: 'All', match: () => true }, ...PARTICIPANT_GROUPS]
 
-const toDateInput = (d) => format(d, 'yyyy-MM-dd')
-const toTimeInput = (d) => format(d, 'HH:mm')
-const combine = (dateStr, timeStr = '00:00', seconds = 0) => {
-  const [y, m, d] = dateStr.split('-').map(Number)
-  const [h, min] = timeStr.split(':').map(Number)
-  return new Date(y, m - 1, d, h, min, seconds)
-}
+// Dates and times are entered in the project's time zone (see utils/timeZone.js)
+const toDateInput = dateInputValue
+const toTimeInput = timeInputValue
+const combine = combineInZone
 
 // Pill button used for every single/multi choice in this form
-const ToggleChip = ({ label, selected, onClick, color, disabled }) => (
+export const ToggleChip = ({ label, selected, onClick, color, disabled }) => (
   <button
     type="button"
     onClick={onClick}
@@ -64,7 +62,7 @@ const ToggleChip = ({ label, selected, onClick, color, disabled }) => (
   </button>
 )
 
-const Label = ({ children }) => (
+export const Label = ({ children }) => (
   <label style={{
     display: 'block',
     color: modals.labelColor,
@@ -89,8 +87,7 @@ const CreateEventForm = ({ currentProject, members = [], event = null, defaultSt
   const isEditing = !!event
   const row = event?.row
   // "Add Event" button: next full hour (like Google Calendar)
-  const nextHour = () => { const d = new Date(); d.setHours(d.getHours() + 1, 0, 0, 0); return d }
-  const initialStart = event?.start || defaultStart || nextHour()
+  const initialStart = event?.start || defaultStart || nextFullHour()
   const initialEnd = event?.end || new Date(initialStart.getTime() + 2 * 60 * 60 * 1000)
 
   const [title, setTitle] = useState(row?.title || '')
@@ -147,7 +144,7 @@ const CreateEventForm = ({ currentProject, members = [], event = null, defaultSt
     if (usesEndDate) return { start, end: combine(endDate, endTime) }
     // One date only: an end time earlier than the start means it ends the next day
     const end = combine(startDate, endTime)
-    if (end <= start) end.setDate(end.getDate() + 1)
+    if (end <= start) return { start, end: fromZoned(addDays(toZoned(end), 1)) }
     return { start, end }
   }
 
@@ -404,7 +401,7 @@ const CreateEventForm = ({ currentProject, members = [], event = null, defaultSt
 
       {/* Date & time */}
       <div>
-        <Label>Date & Time</Label>
+        <Label>Date & Time ({zoneLabel()})</Label>
         <label style={{ display: 'flex', alignItems: 'center', gap: spacing.xs, fontSize: modals.labelFontSize, color: colors.textPrimary, marginBottom: spacing.xs, cursor: 'pointer' }}>
           <input type="checkbox" checked={allDay} onChange={(e) => setAllDay(e.target.checked)} disabled={loading} />
           All day

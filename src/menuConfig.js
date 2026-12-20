@@ -13,28 +13,15 @@ export const menuConfig = [
       { label: 'Script', path: '/script' },
     ],
   },
-  {
-    label: 'Rehearsals',
-    path: '/rehearsals',
-    submenu: [
-      { label: 'Stage Directions', path: '/stage-directions' },
-      { label: 'Most Recent', path: '/rehearsal-notes/most-recent' },
-      { label: 'Rehearsal Calendar', path: '/rehearsal-notes/calendar' },
-      { label: 'Notes by Scenes', path: '/rehearsal-notes/by-scenes' },
-    ],
-  },
+  // One page: Stage Directions (rehearsal dates are in Calendars)
+  { label: 'Rehearsals', path: '/stage-directions', hideSubHeader: true },
   // One shared calendar page (the "Show" panel filters Rehearsal / Production / Community).
   // hideSubHeader: nothing to switch between, so the sub-header bar is not shown.
   { label: 'Calendars', path: '/calendars', hideSubHeader: true },
-  {
-    label: 'Communication & News',
-    path: '/communications',
-    submenu: [
-      { label: 'Communications from PM', path: '/communications/pm' },
-      { label: 'Group Conversation', path: '/communications/group' },
-      { label: 'News', path: '/communications/news' },
-    ],
-  },
+  // One page: messages from the project managers (no subsections)
+  { label: 'Communications', path: '/communications', hideSubHeader: true },
+  // Links to shared drives, group chats, etc.
+  { label: 'Resources', path: '/resources', hideSubHeader: true },
   {
     label: 'Show Cues',
     path: '/show-cues',
@@ -46,16 +33,8 @@ export const menuConfig = [
       { label: 'Cue Setup', path: '/show-cues/setup' },
     ],
   },
-  {
-    label: 'Equipment',
-    path: '/equipment',
-    submenu: [
-      { label: 'Costume', path: '/equipment/costume' },
-      { label: 'Stage Props', path: '/equipment/props' },
-      { label: 'Production Equipment', path: '/equipment/production' },
-      { label: 'Equipment List', path: '/equipment/list' },
-    ],
-  },
+  // One page: costumes, props and gear
+  { label: 'Equipment', path: '/equipment', hideSubHeader: true },
   { label: 'Settings', path: '/profile' },
 ]
 

@@ -3,7 +3,7 @@ import { Plus } from 'lucide-react'
 import ToggleSwitch from '../components/common/ToggleSwitch'
 import CalendarToolbar, { stepDate } from '../components/common/CalendarToolbar'
 import { Calendar, dateFnsLocalizer } from 'react-big-calendar'
-import { format, parse, startOfWeek, getDay, addMonths, subMonths } from 'date-fns'
+import { format, parse, startOfWeek, startOfMonth, getDay, addDays, addMonths, subMonths } from 'date-fns'
 import { enUS } from 'date-fns/locale'
 import 'react-big-calendar/lib/css/react-big-calendar.css'
 import '../styles/calendar.css'
@@ -17,6 +17,7 @@ import { useAppContext } from '../components/common/PageWrapper'
 import { useImpersonation } from '../hooks/useImpersonation'
 import { expandEvents } from '../utils/recurrence'
 import { supabase } from '../lib/supabase'
+import { toZoned, fromZoned, nowInZone } from '../utils/timeZone'
 
 const localizer = dateFnsLocalizer({
   format,
@@ -44,7 +45,7 @@ const CalendarPage = ({ currentProject, initialTypes = ALL_TYPES }) => {
   const [activeTypes, setActiveTypes] = useState(initialTypes)
   const [windowWidth, setWindowWidth] = useState(typeof window !== 'undefined' ? window.innerWidth : 1024)
   const isMobile = windowWidth < 1024
-  const [date, setDate] = useState(new Date())
+  const [date, setDate] = useState(nowInZone())
   // Opens on Month, then remembers the last view picked on this device
   const [view, setView] = useState(() => localStorage.getItem('calendarView') || 'month')
   useEffect(() => { localStorage.setItem('calendarView', view) }, [view])
@@ -113,6 +114,13 @@ const CalendarPage = ({ currentProject, initialTypes = ALL_TYPES }) => {
     return expandEvents(visibleRows, subMonths(date, 2), addMonths(date, 2))
   }, [rows, activeTypes, date, canEditCalendar, myMember?.id, scope])
 
+  // The calendar grid only knows the device's clock, so it gets each event shifted to the
+  // project's clock. `source` is the real event, used when one is opened or edited.
+  const calendarEvents = useMemo(
+    () => events.map((e) => ({ ...e, start: toZoned(e.start), end: toZoned(e.end), source: e })),
+    [events]
+  )
+
   const toggleType = (type) =>
     setActiveTypes((types) => (types.includes(type) ? types.filter((t) => t !== type) : [...types, type]))
 
@@ -126,24 +134,52 @@ const CalendarPage = ({ currentProject, initialTypes = ALL_TYPES }) => {
 
   // Clicking an empty day/time (PMs only)
   const handleSelectSlot = ({ start }) => {
+    // The calendar grid shows the project's clock, so a clicked slot is a clock time in the project's zone
     const slotStart = new Date(start)
     if (view === 'month') slotStart.setHours(19, 0, 0, 0) // default evening rehearsal time
-    setForm({ defaultStart: slotStart })
+    setForm({ defaultStart: fromZoned(slotStart) })
   }
 
-  // Phone: swipe left/right to move to the next/previous screen
+  // Phone, month view: which day's empty space is under the finger (null if none)
+  const emptyDayAt = (target, x, y) => {
+    if (view !== 'month' || target.closest('.rbc-event, .rbc-button-link, .rbc-show-more, .rbc-overlay')) return null
+    const cells = [...target.closest('.sb-calendar').querySelectorAll('.rbc-month-view .rbc-day-bg')]
+    const index = cells.findIndex((cell) => {
+      const box = cell.getBoundingClientRect()
+      return x >= box.left && x < box.right && y >= box.top && y < box.bottom
+    })
+    if (index === -1) return null
+    return addDays(startOfWeek(startOfMonth(date), { weekStartsOn: 0 }), index)
+  }
+
+  // Phone: swipe left/right to move to the next/previous screen, quick tap on a day to add an event
   const touchStart = useRef(null)
   const handleTouchStart = (e) => {
-    touchStart.current = { x: e.touches[0].clientX, y: e.touches[0].clientY }
+    touchStart.current = {
+      x: e.touches[0].clientX,
+      y: e.touches[0].clientY,
+      time: Date.now(),
+      // A tap that only closes the "+ more" popup must not also add an event
+      popupOpen: !!e.currentTarget.querySelector('.rbc-overlay'),
+    }
   }
   const handleTouchEnd = (e) => {
     if (!touchStart.current) return
-    const dx = e.changedTouches[0].clientX - touchStart.current.x
-    const dy = e.changedTouches[0].clientY - touchStart.current.y
+    const { x, y, time, popupOpen } = touchStart.current
+    const dx = e.changedTouches[0].clientX - x
+    const dy = e.changedTouches[0].clientY - y
     touchStart.current = null
     if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) {
       setDate((d) => stepDate(d, view, dx < 0 ? 1 : -1))
+      return
     }
+    // Longer presses are left to the calendar library, which already handles them
+    const isQuickTap = Math.abs(dx) < 10 && Math.abs(dy) < 10 && Date.now() - time < 250
+    if (!isQuickTap || popupOpen || !canEditCalendar) return
+    const day = emptyDayAt(e.target, x, y)
+    if (!day) return
+    e.preventDefault() // stops the phone's follow-up "click" from landing on the new window
+    handleSelectSlot({ start: day })
   }
 
   const eventStyle = (event) => {
@@ -201,7 +237,8 @@ const CalendarPage = ({ currentProject, initialTypes = ALL_TYPES }) => {
           <Calendar
             toolbar={false}
             localizer={localizer}
-            events={events}
+            events={calendarEvents}
+            getNow={nowInZone}
             date={date}
             view={view}
             onNavigate={setDate}
@@ -209,7 +246,7 @@ const CalendarPage = ({ currentProject, initialTypes = ALL_TYPES }) => {
             views={['month', 'week', 'day', 'agenda']}
             selectable={canEditCalendar}
             onSelectSlot={handleSelectSlot}
-            onSelectEvent={setSelectedEvent}
+            onSelectEvent={(event) => setSelectedEvent(event.source)}
             eventPropGetter={eventStyle}
             popup
             scrollToTime={new Date(1970, 0, 1, 9)}

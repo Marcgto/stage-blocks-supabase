@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAppContext } from '../components/common/PageWrapper'
-import { colors, cards, spacing } from '../designTokens'
+import { colors, cards, spacing, typography } from '../designTokens'
+import { useImpersonation } from '../hooks/useImpersonation'
+import { isArchived, isArchiving, archiveCountdownLabel } from '../utils/archive'
 import Card from '../components/common/Card'
 import Button from '../components/common/Button'
 import Input from '../components/common/Input'
@@ -13,7 +15,7 @@ import { Image } from 'lucide-react'
 
 const ProjectSelectorPage = ({ currentProject }) => {
   const navigate = useNavigate()
-  const { handleProjectSelect } = useAppContext()
+  const { handleProjectSelect, refreshCurrentProject } = useAppContext()
   const [projects, setProjects] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -25,6 +27,7 @@ const ProjectSelectorPage = ({ currentProject }) => {
   const [deleteNameInput, setDeleteNameInput] = useState('')
   const [switchProjectConfirmOpen, setSwitchProjectConfirmOpen] = useState(false)
   const [projectToSwitch, setProjectToSwitch] = useState(null)
+  const { canEditProjectSettings } = useImpersonation()
 
   useEffect(() => {
     fetchProjects()
@@ -64,6 +67,16 @@ const ProjectSelectorPage = ({ currentProject }) => {
     setIsEditModalOpen(false)
     setEditingProject(null)
     await fetchProjects()
+    await refreshCurrentProject() // keeps the dashboard and header in step with the edit
+  }
+
+  const handleRestore = async (projectId) => {
+    const { error: restoreError } = await supabase
+      .from('projects')
+      .update({ archive_at: null })
+      .eq('id', projectId)
+    if (restoreError) setError('Failed to restore project')
+    else await fetchProjects()
   }
 
   const handleSelectProject = (project) => {
@@ -72,7 +85,7 @@ const ProjectSelectorPage = ({ currentProject }) => {
   }
 
   const handleConfirmSwitchProject = (project) => {
-    handleProjectSelect({ id: project.id, name: project.name })
+    handleProjectSelect({ id: project.id, name: project.name, description: project.description, picture_url: project.picture_url, timezone: project.timezone, archive_at: project.archive_at })
     setSwitchProjectConfirmOpen(false)
     setProjectToSwitch(null)
   }
@@ -142,6 +155,7 @@ const ProjectSelectorPage = ({ currentProject }) => {
 
       <div>
         {projects
+          .filter((p) => !isArchived(p))
           .sort((a, b) => {
             // Active project always first
             if (currentProject?.id === a.id) return -1
@@ -204,6 +218,12 @@ const ProjectSelectorPage = ({ currentProject }) => {
               </div>
             </div>
             
+            {isArchiving(p) && (
+              <p style={{ color: colors.error, margin: 0, marginBottom: cards.content.elementGap, fontWeight: 600, ...typography.small }}>
+                {archiveCountdownLabel(p)}
+              </p>
+            )}
+
             {/* Card Body: Description */}
             <p style={{ color: colors.textMuted, margin: 0, marginBottom: cards.content.elementGap }}>{p.description || 'No description'}</p>
             
@@ -222,6 +242,29 @@ const ProjectSelectorPage = ({ currentProject }) => {
           </Card>
         ))}
       </div>
+
+      {/* Archived projects: out of the way, restorable */}
+      {projects.some(isArchived) && (
+        <div>
+          <h2 style={{ color: colors.textMuted, margin: 0, marginBottom: cards.gapBetween, ...typography.small, fontWeight: 600 }}>
+            Archived
+          </h2>
+          {projects
+            .filter(isArchived)
+            .sort((a, b) => a.name.localeCompare(b.name))
+            .map((p) => (
+              <Card key={p.id} style={{ padding: cards.padding, marginBottom: cards.gapBetween }}>
+                <div style={{ color: colors.textPrimary, fontWeight: 600, marginBottom: cards.content.elementGap }}>{p.name}</div>
+                <div style={{ display: 'flex', gap: cards.content.elementGap }}>
+                  {canEditProjectSettings && (
+                    <Button onClick={() => handleRestore(p.id)}>Restore</Button>
+                  )}
+                  <Button variant="secondary" onClick={() => handleDeleteClick(p.id)}>Delete</Button>
+                </div>
+              </Card>
+            ))}
+        </div>
+      )}
 
       {/* Edit Modal */}
       <Modal

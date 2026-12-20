@@ -4,19 +4,24 @@
 // These helpers turn that rule into the individual dates shown on the calendar.
 // ============================================
 import { RRule } from 'rrule'
+import { toZoned, fromZoned } from './timeZone'
 
 // The rrule library works in UTC. To keep "every Tuesday at 7 pm" at 7 pm all year
-// (even across daylight saving changes), we hand it local clock times dressed up as UTC,
-// then turn its answers back into local times. This is the approach rrule recommends.
-const toFakeUTC = (date) => new Date(Date.UTC(
-  date.getFullYear(), date.getMonth(), date.getDate(),
-  date.getHours(), date.getMinutes(), date.getSeconds()
-))
+// (even across daylight saving changes), we hand it the project's clock times dressed up as UTC,
+// then turn its answers back into real moments. This is the approach rrule recommends.
+// "Clock times" are the project's time zone (see timeZone.js), not the device's.
+const toFakeUTC = (date) => {
+  const wall = toZoned(date)
+  return new Date(Date.UTC(
+    wall.getFullYear(), wall.getMonth(), wall.getDate(),
+    wall.getHours(), wall.getMinutes(), wall.getSeconds()
+  ))
+}
 
-const fromFakeUTC = (date) => new Date(
+const fromFakeUTC = (date) => fromZoned(new Date(
   date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate(),
   date.getUTCHours(), date.getUTCMinutes(), date.getUTCSeconds()
-)
+))
 
 const pad = (n) => String(n).padStart(2, '0')
 
@@ -33,7 +38,7 @@ export const WEEKDAYS = [
 const RRULE_DAYS = [RRule.MO, RRule.TU, RRule.WE, RRule.TH, RRule.FR, RRule.SA, RRule.SU]
 
 // JavaScript counts Sunday as 0; the form counts Monday as 0
-export const weekdayOf = (date) => (date.getDay() + 6) % 7
+export const weekdayOf = (date) => (toZoned(date).getDay() + 6) % 7
 
 const FREQUENCIES = {
   daily: RRule.DAILY,
@@ -121,10 +126,12 @@ export const countBefore = (row, occurrenceStart) =>
 // When a series moves from `from` to `to`, move another of its dates the same way:
 // same number of days, new clock time (safe across daylight saving changes)
 export const moveDate = (date, from, to) => {
+  const wallFrom = toZoned(from)
+  const wallTo = toZoned(to)
   const dayOf = (d) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())
-  const days = Math.round((dayOf(to) - dayOf(from)) / 86400000)
-  const d = new Date(date)
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + days, to.getHours(), to.getMinutes(), to.getSeconds())
+  const days = Math.round((dayOf(wallTo) - dayOf(wallFrom)) / 86400000)
+  const d = toZoned(date)
+  return fromZoned(new Date(d.getFullYear(), d.getMonth(), d.getDate() + days, wallTo.getHours(), wallTo.getMinutes(), wallTo.getSeconds()))
 }
 
 // Is this date the very first one of the series?

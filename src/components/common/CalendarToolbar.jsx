@@ -2,6 +2,7 @@ import React from 'react'
 import { ChevronLeft, ChevronRight, SlidersHorizontal, CalendarCheck } from 'lucide-react'
 import { format, addDays, addWeeks, addMonths } from 'date-fns'
 import { colors, spacing, cards, inputs, calendar } from '../../designTokens'
+import { nowInZone } from '../../utils/timeZone'
 
 const VIEWS = [
   { value: 'month', label: 'Month' },
@@ -41,7 +42,7 @@ const CalendarToolbar = ({ date, view, onDateChange, onViewChange, onOpenOptions
     </div>
 
     <div style={{ display: 'flex', alignItems: 'center', gap: spacing.xs, flexShrink: 0 }}>
-      <button type="button" style={iconButton} title="Today" onClick={() => onDateChange(new Date())}><CalendarCheck size={20} /></button>
+      <button type="button" style={iconButton} title="Today" onClick={() => onDateChange(nowInZone())}><CalendarCheck size={20} /></button>
       <select value={view} onChange={(e) => onViewChange(e.target.value)} aria-label="Calendar view"
         style={{ height: calendar.iconButtonSize, borderRadius: inputs.borderRadius, border: `1px solid ${inputs.border}`, backgroundColor: inputs.bg, color: inputs.text, fontSize: '14px', fontFamily: 'inherit' }}>
         {VIEWS.map((v) => <option key={v.value} value={v.value}>{v.label}</option>)}

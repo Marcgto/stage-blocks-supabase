@@ -3,6 +3,7 @@ import { Outlet, useLocation } from 'react-router-dom'
 import Sidebar from './Sidebar'
 import Header from './Header'
 import SubHeader from './SubHeader'
+import ArchiveBanner from '../common/ArchiveBanner'
 import { NavigationProvider } from '../common/NavigationContext'
 import { useProject } from '../common/PageWrapper'
 import { colors, spacing, pages } from '../../designTokens'
@@ -57,6 +58,7 @@ const DashboardLayout = () => {
 
           {/* Content - flex: 1 (fills remaining space) */}
           <div style={{ flex: 1, overflowY: 'auto', backgroundColor: colors.background, padding: isMobile ? pages.outerPaddingMobile : pages.outerPaddingDesktop }}>
+            <ArchiveBanner project={currentProject} />
             <Outlet />
           </div>
         </div>

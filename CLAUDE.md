@@ -13,6 +13,20 @@ Built solo by Marc. Alpha/beta, no public users yet. Roughly 95% of the structur
 - Marc decides when a session wraps up and when the session number goes up. Warn him when the
   conversation is getting long so he can decide.
 - Often in voice mode: keep replies short.
+- Marc watches token usage: avoid wasteful re-reading and heavy screenshots.
+- Don't assume Marc is away from the PC (or at it) — don't keep bringing it up.
+- When you pick a default Marc didn't ask for, say so.
+- Marc does sign-ins and passwords themself.
+- At the start of a new session, read the memory notes (index: `MEMORY.md`) for open items.
+  The full old handoff documents are archived there in `original-docs/`.
+
+## Design preferences learned (Session 34)
+
+- Phone first. Compact Google Calendar-style headers; avoid tall stacks of controls.
+- Date and time on one line with an optional end date; dropdowns rather than rows of chips.
+- Change spacing only where asked (e.g. calendar card padding), not site-wide.
+- Confirm deletes inside the form, not with `window.confirm` (the built-in preview auto-cancels
+  browser popups).
 
 ## How we work now (Claude Code)
 
@@ -67,11 +81,12 @@ Everything must look the same across the whole site.
 - Every project-owned table has `project_id`, and every query filters by the current project.
 - New tables: `ALTER TABLE ... ENABLE ROW LEVEL SECURITY` plus explicit policies.
 - Don't use `.single()` on `user_preferences` (errors when no row exists) — check `data[0]`.
-- Claude cannot run SQL on Supabase from here: write SQL in a `.sql` file, Marc runs it in the
-  Supabase SQL editor.
+- Claude can run SQL through the Supabase connector: first say what will run and wait for Marc's
+  OK. Also keep the SQL in a file under `supabase/`. (No connector: Marc runs the file in the
+  Supabase SQL editor.)
 - Known tables: `projects`, `project_members` (`tags`: `cast`, `crew:<Role>`,
   `project_manager`; `cast_color`; `status`), `user_preferences`, `characters`, `scenes`,
-  `stage_directions_annotations`; storage bucket `project-pictures` (public).
+  `stage_directions_annotations`, `calendar_events`; storage bucket `project-pictures` (public).
 
 ## Roles / impersonation
 
@@ -100,10 +115,11 @@ Session 34 (Dec 16, 2026, first Claude Code session) = shared calendar + this fi
 
 - Done (Session 34): shared calendar (`CalendarPage.jsx`, react-big-calendar + rrule), one
   `calendar_events` table (types Rehearsal / Production / Community, RLS on), one page reached
-  from Calendars and from Rehearsals → Rehearsal Calendar, toggle chips to filter types,
+  from Calendars and from Rehearsals → Rehearsal Calendar, "Show" filter panel with toggle
+  switches (event types, "Only my schedule"), compact header, floating + button, swipe,
   Google-style recurring events (this / this and following / all), PMs edit, others read-only.
   Visibility is filtered in the app by the impersonated role until the permission matrix exists.
-- Supabase is connected to Claude Code (connector) — Claude can run SQL after Marc approves it.
+  Real cast/crew logins can't read events yet (database rules are owner-only).
 - Next: Director Notes (photo of handwritten notes → OCR behind a swappable service, Claude
   Vision first → shown like Stage Directions: script left, notes right).
 - Later: permission matrix, section breaks in Stage Directions, notifications, communications,

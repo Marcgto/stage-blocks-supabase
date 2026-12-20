@@ -33,8 +33,17 @@ export const useImpersonation = () => {
   const canDeleteOthersNotes = impersonatedRole === 'project_manager' || impersonatedRole === 'project_creator'
   const canEditCalendar = impersonatedRole === 'project_manager' || impersonatedRole === 'project_creator'
 
+  const canManageCommunications = impersonatedRole === 'project_manager' || impersonatedRole === 'project_creator'
+
+  const canManageResources = impersonatedRole === 'project_manager' || impersonatedRole === 'project_creator'
+
+  const canManageEquipment = impersonatedRole === 'project_manager' || impersonatedRole === 'project_creator'
+
   return {
     impersonatedRole,
+    canManageEquipment,
+    canManageResources,
+    canManageCommunications,
     setImpersonatedRole,
     canAddDirectorNotes,
     canEditProjectSettings,

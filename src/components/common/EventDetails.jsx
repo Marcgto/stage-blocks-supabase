@@ -1,5 +1,5 @@
 import React from 'react'
-import { format } from 'date-fns'
+import { formatInZone } from '../../utils/timeZone'
 import { MapPin, Link as LinkIcon, Clock, Repeat, Users, Eye } from 'lucide-react'
 import { colors, spacing, modals, cards, calendar, typography } from '../../designTokens'
 import Button from './Button'
@@ -20,6 +20,8 @@ const EventDetails = ({ event, members = [], canEdit = false, onEdit, onClose })
   const type = calendar.eventTypes[row.event_type] || calendar.eventTypes.rehearsal
   const participants = members.filter((m) => row.participant_ids?.includes(m.id))
 
+  // Shown on the project's clock, whatever time zone this device is set to
+  const format = formatInZone
   const sameDay = format(start, 'yyyy-MM-dd') === format(end, 'yyyy-MM-dd')
   const when = row.all_day
     ? (sameDay

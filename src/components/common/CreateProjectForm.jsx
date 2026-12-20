@@ -1,8 +1,10 @@
 import React, { useState } from 'react'
 import imageCompression from 'browser-image-compression'
-import { colors, cards, spacing, modals, castColors, removeButton } from '../../designTokens'
+import { colors, cards, spacing, modals, castColors, removeButton, inputs } from '../../designTokens'
+import { TIME_ZONES, DEFAULT_TIME_ZONE } from '../../utils/timeZone'
 import Input from '../common/Input'
 import Button from '../common/Button'
+import ProjectArchiveSection from './ProjectArchiveSection'
 import { supabase } from '../../lib/supabase'
 import { CircleX } from 'lucide-react'
 
@@ -11,6 +13,7 @@ const CreateProjectForm = ({ onSuccess, onCancel, editingProject = null }) => {
   const [projectDescription, setProjectDescription] = useState(editingProject?.description || '')
   const [projectPicture, setProjectPicture] = useState(null)
   const [projectColor, setProjectColor] = useState(editingProject?.color || castColors[0])
+  const [projectTimeZone, setProjectTimeZone] = useState(editingProject?.timezone || DEFAULT_TIME_ZONE)
   const [showColorDropdown, setShowColorDropdown] = useState(false)
   const [removePicture, setRemovePicture] = useState(false)
   const [error, setError] = useState('')
@@ -119,6 +122,7 @@ const CreateProjectForm = ({ onSuccess, onCancel, editingProject = null }) => {
             picture_url: removePicture ? null : pictureUrl,
             picture_path: removePicture ? null : picturePath,
             color: projectColor,
+            timezone: projectTimeZone,
           })
           .eq('id', editingProject.id)
           .select()
@@ -135,6 +139,7 @@ const CreateProjectForm = ({ onSuccess, onCancel, editingProject = null }) => {
             picture_url: pictureUrl,
             picture_path: picturePath,
             color: projectColor,
+            timezone: projectTimeZone,
             user_id: user.id,
             created_by: user.id,
           }])
@@ -201,6 +206,41 @@ const CreateProjectForm = ({ onSuccess, onCancel, editingProject = null }) => {
           onChange={(e) => setProjectDescription(e.target.value)}
           disabled={loading}
         />
+      </div>
+
+      <div>
+        <label style={{
+          display: 'block',
+          color: modals.labelColor,
+          marginBottom: spacing.xs,
+          fontSize: modals.labelFontSize,
+          fontWeight: modals.labelFontWeight,
+        }}>
+          Time zone
+        </label>
+        <select
+          value={projectTimeZone}
+          onChange={(e) => setProjectTimeZone(e.target.value)}
+          disabled={loading}
+          style={{
+            width: '100%',
+            height: inputs.small.height,
+            padding: `0 ${inputs.small.paddingHorizontal}`,
+            borderRadius: inputs.borderRadius,
+            border: `1px solid ${inputs.border}`,
+            backgroundColor: inputs.bg,
+            color: inputs.text,
+            fontSize: '16px',
+            fontFamily: 'inherit',
+          }}
+        >
+          {TIME_ZONES.map((zone) => (
+            <option key={zone.value} value={zone.value}>{zone.label}</option>
+          ))}
+        </select>
+        <p style={{ color: colors.textMuted, fontSize: '12px', margin: 0, marginTop: spacing.xs }}>
+          The calendar, the dashboard and messages all use this time zone, whatever the device is set to.
+        </p>
       </div>
 
       <div>
@@ -396,6 +436,8 @@ const CreateProjectForm = ({ onSuccess, onCancel, editingProject = null }) => {
           {loading ? (isEditing ? 'Updating...' : 'Creating...') : (isEditing ? 'Update Project' : 'Create Project')}
         </Button>
       </div>
+
+      {isEditing && <ProjectArchiveSection project={editingProject} onSuccess={onSuccess} />}
     </form>
   )
 }

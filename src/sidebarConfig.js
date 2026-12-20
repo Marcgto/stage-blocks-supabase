@@ -8,7 +8,8 @@ export const sidebarConfig = {
   Rehearsals: 'NotebookPen',
   'Stage Directions': 'MessageSquareText',
   Calendars: 'CalendarDays',
-  'Communication & News': 'Mail',
+  Communications: 'Mail',
+  Resources: 'Link',
   'Show Cues': 'SkipForward',
   Equipment: 'Toolbox',
   Settings: 'Settings',
@@ -30,10 +31,6 @@ export const sidebarConfig = {
   'Rehearsal Calendar': 'Calendar',
   'Production Timeline': 'CalendarCheck',
   'Event Calendar': 'CalendarRange',
-
-  'Communications from PM': 'MessageSquareWarning',
-  'Group Conversation': 'MessagesSquare',
-  News: 'MessagesSquare',
 
   Sound: 'Headphones',
   Music: 'Guitar',

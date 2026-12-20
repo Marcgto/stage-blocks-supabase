@@ -1,5 +1,7 @@
 import React, { useContext, useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
+import { setProjectTimeZone } from '../../utils/timeZone'
+import { isArchived } from '../../utils/archive'
 
 export const AppContext = React.createContext(null)
 
@@ -12,6 +14,7 @@ export const useAppContext = () => {
       currentProject: null, 
       loading: false,
       handleProjectSelect: () => {},
+      refreshCurrentProject: () => {},
       handleLogout: () => {},
     }
   }
@@ -27,7 +30,14 @@ export const useProject = () => {
 // Provider - wrap Router with this
 export const AppProvider = ({ children }) => {
   const [user, setUser] = useState(null)
-  const [currentProject, setCurrentProject] = useState(null)
+  const [currentProjectState, setCurrentProjectState] = useState(null)
+  const currentProject = currentProjectState
+  // Every change of project also sets the time zone all dates are shown in (see utils/timeZone.js).
+  // It is set before the pages re-render, so they never show times in the old project's zone.
+  const setCurrentProject = (project) => {
+    setProjectTimeZone(project?.timezone)
+    setCurrentProjectState(project)
+  }
   const [loading, setLoading] = useState(true)
 
   // Log whenever currentProject changes
@@ -80,9 +90,9 @@ export const AppProvider = ({ children }) => {
       }
 
       console.log('✅ Found last_project_id:', data[0].last_project_id)
-      const { data: project } = await supabase.from('projects').select('id, name, description').eq('id', data[0].last_project_id).single()
+      const { data: project } = await supabase.from('projects').select('id, name, description, picture_url, timezone, archive_at').eq('id', data[0].last_project_id).single()
       console.log('✅ Loaded project:', project)
-      if (project) setCurrentProject({ id: project.id, name: project.name, description: project.description })
+      if (project && !isArchived(project)) setCurrentProject({ id: project.id, name: project.name, description: project.description, picture_url: project.picture_url, timezone: project.timezone, archive_at: project.archive_at })
     } catch (err) {
       console.error('❌ Error fetching last project:', err)
     }
@@ -124,6 +134,17 @@ export const AppProvider = ({ children }) => {
     if (project?.id) await saveLastProject(project.id)
   }
 
+  // Re-read the active project from the database (after it was edited in the project selector),
+  // so every page and the header show the latest name, picture and description
+  const refreshCurrentProject = async () => {
+    if (!currentProject?.id) return
+    const { data } = await supabase.from('projects').select('id, name, description, picture_url, timezone, archive_at').eq('id', currentProject.id)
+    if (!data || !data[0]) return
+    // An archived project is no longer open: pick another one in the project selector
+    if (isArchived(data[0])) setCurrentProject(null)
+    else setCurrentProject({ id: data[0].id, name: data[0].name, description: data[0].description, picture_url: data[0].picture_url, timezone: data[0].timezone, archive_at: data[0].archive_at })
+  }
+
   const handleLogout = async () => {
     await supabase.auth.signOut()
     setUser(null)
@@ -135,6 +156,7 @@ export const AppProvider = ({ children }) => {
     currentProject,
     loading,
     handleProjectSelect,
+    refreshCurrentProject,
     handleLogout,
   }
 

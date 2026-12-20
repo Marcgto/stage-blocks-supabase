@@ -9,26 +9,19 @@ import Dashboard from './pages/Dashboard'
 import ProjectSetupPage from './pages/ProjectSetupPage'
 import StageDirectionsPage from './pages/StageDirectionsPage'
 import ProfileSettingsPage from './pages/ProfileSettingsPage'
-import RehearsalNotesPage from './pages/RehearsalNotesPage'
 import CastCrewPage from './pages/CastCrewPage'
 import CharactersPage from './pages/CharactersPage'
 import ScriptPage from './pages/ScriptPage'
 import BlocksPage from './pages/BlocksPage'
-import MostRecentNotesPage from './pages/MostRecentNotesPage'
-import NotesByScenePage from './pages/NotesByScenePage'
 import CalendarPage from './pages/CalendarPage'
 import CommunicationsPMPage from './pages/CommunicationsPMPage'
-import GroupConversationPage from './pages/GroupConversationPage'
-import NewsPage from './pages/NewsPage'
+import ResourcesPage from './pages/ResourcesPage'
 import SoundCuesPage from './pages/SoundCuesPage'
 import MusicCuesPage from './pages/MusicCuesPage'
 import MicrophonesCuesPage from './pages/MicrophonesCuesPage'
 import LightingCuesPage from './pages/LightingCuesPage'
 import CueSetupPage from './pages/CueSetupPage'
-import CostumePage from './pages/CostumePage'
-import StagePropPage from './pages/StagePropPage'
-import ProductionEquipmentPage from './pages/ProductionEquipmentPage'
-import EquipmentListPage from './pages/EquipmentListPage'
+import EquipmentPage from './pages/EquipmentPage'
 
 // Wrap all pages with withProject HOC
 const WrappedDashboard = withProject(Dashboard)
@@ -38,22 +31,15 @@ const WrappedCharacters = withProject(CharactersPage)
 const WrappedScript = withProject(ScriptPage)
 const WrappedStageDirections = withProject(StageDirectionsPage)
 const WrappedBlocks = withProject(BlocksPage)
-const WrappedRehearsalNotes = withProject(RehearsalNotesPage)
-const WrappedMostRecentNotes = withProject(MostRecentNotesPage)
-const WrappedNotesByScene = withProject(NotesByScenePage)
 const WrappedCalendar = withProject(CalendarPage)
 const WrappedCommunicationsPM = withProject(CommunicationsPMPage)
-const WrappedGroupConversation = withProject(GroupConversationPage)
-const WrappedNews = withProject(NewsPage)
+const WrappedResources = withProject(ResourcesPage)
 const WrappedSoundCues = withProject(SoundCuesPage)
 const WrappedMusicCues = withProject(MusicCuesPage)
 const WrappedMicrophonesCues = withProject(MicrophonesCuesPage)
 const WrappedLightingCues = withProject(LightingCuesPage)
 const WrappedCueSetup = withProject(CueSetupPage)
-const WrappedCostume = withProject(CostumePage)
-const WrappedStageProp = withProject(StagePropPage)
-const WrappedProductionEquipment = withProject(ProductionEquipmentPage)
-const WrappedEquipmentList = withProject(EquipmentListPage)
+const WrappedEquipment = withProject(EquipmentPage)
 
 function AppContent() {
   const { user } = useAppContext()
@@ -86,25 +72,22 @@ function AppContent() {
             <Route path="/script" element={<WrappedScript />} />
             <Route path="/stage-directions" element={<WrappedStageDirections />} />
             <Route path="/stage-directions/blocks" element={<WrappedBlocks />} />
-            <Route path="/rehearsal-notes" element={<WrappedRehearsalNotes />} />
-            <Route path="/rehearsal-notes/most-recent" element={<WrappedMostRecentNotes />} />
-            {/* One shared calendar: Rehearsals shows rehearsals only, Calendars shows every type */}
-            <Route path="/rehearsal-notes/calendar" element={<WrappedCalendar key="rehearsal-calendar" initialTypes={['rehearsal']} />} />
-            <Route path="/rehearsal-notes/by-scenes" element={<WrappedNotesByScene />} />
-            <Route path="/calendars" element={<WrappedCalendar key="all-calendars" />} />
+            {/* Old rehearsal sub-section addresses lead to the pages that replaced them */}
+            <Route path="/rehearsal-notes/calendar" element={<Navigate to="/calendars" replace />} />
+            <Route path="/rehearsal-notes/*" element={<Navigate to="/stage-directions" replace />} />
+            <Route path="/calendars"element={<WrappedCalendar key="all-calendars" />} />
             <Route path="/calendars/*" element={<Navigate to="/calendars" replace />} />
-            <Route path="/communications/pm" element={<WrappedCommunicationsPM />} />
-            <Route path="/communications/group" element={<WrappedGroupConversation />} />
-            <Route path="/communications/news" element={<WrappedNews />} />
+            <Route path="/communications" element={<WrappedCommunicationsPM />} />
+            <Route path="/resources" element={<WrappedResources />} />
+            {/* Old sub-section addresses now lead to the single Communications page */}
+            <Route path="/communications/*" element={<Navigate to="/communications" replace />} />
             <Route path="/show-cues/sound" element={<WrappedSoundCues />} />
             <Route path="/show-cues/music" element={<WrappedMusicCues />} />
             <Route path="/show-cues/microphones" element={<WrappedMicrophonesCues />} />
             <Route path="/show-cues/lighting" element={<WrappedLightingCues />} />
             <Route path="/show-cues/setup" element={<WrappedCueSetup />} />
-            <Route path="/equipment/costume" element={<WrappedCostume />} />
-            <Route path="/equipment/props" element={<WrappedStageProp />} />
-            <Route path="/equipment/production" element={<WrappedProductionEquipment />} />
-            <Route path="/equipment/list" element={<WrappedEquipmentList />} />
+            <Route path="/equipment" element={<WrappedEquipment />} />
+            <Route path="/equipment/*" element={<Navigate to="/equipment" replace />} />
             <Route path="/profile" element={<ProfileSettingsPage />} />
             <Route path="*" element={<Navigate to={getDefaultRoute()} />} />
           </Route>

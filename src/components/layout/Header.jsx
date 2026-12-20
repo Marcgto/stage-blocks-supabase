@@ -73,11 +73,11 @@ const Header = ({
       })
     } else if (path.includes('/stage-directions')) {
       breadcrumbs.push({
-        label: 'Stage Directions',
+        label: 'Rehearsals',
         link: '/stage-directions',
         isActive: true
       })
-      
+
       if (path.includes('/blocks')) {
         breadcrumbs.push({
           label: 'Blocks',
@@ -91,32 +91,6 @@ const Header = ({
           isActive: true
         })
       }
-    } else if (path.includes('/rehearsal-notes')) {
-      breadcrumbs.push({
-        label: 'Rehearsal Notes',
-        link: '/rehearsal-notes',
-        isActive: true
-      })
-      
-      if (path.includes('/most-recent')) {
-        breadcrumbs.push({
-          label: 'Most Recent',
-          link: '/rehearsal-notes/most-recent',
-          isActive: true
-        })
-      } else if (path.includes('/calendar')) {
-        breadcrumbs.push({
-          label: 'Rehearsal Calendar',
-          link: '/rehearsal-notes/calendar',
-          isActive: true
-        })
-      } else if (path.includes('/by-scenes')) {
-        breadcrumbs.push({
-          label: 'Notes by Scenes',
-          link: '/rehearsal-notes/by-scenes',
-          isActive: true
-        })
-      }
     } else if (path.includes('/calendars')) {
       breadcrumbs.push({
         label: 'Calendars',
@@ -125,30 +99,16 @@ const Header = ({
       })
     } else if (path.includes('/communications')) {
       breadcrumbs.push({
-        label: 'Communication & News',
+        label: 'Communications',
         link: '/communications',
         isActive: true
       })
-      
-      if (path.includes('/pm')) {
-        breadcrumbs.push({
-          label: 'Communications from PM',
-          link: '/communications/pm',
-          isActive: true
-        })
-      } else if (path.includes('/group')) {
-        breadcrumbs.push({
-          label: 'Group Conversation',
-          link: '/communications/group',
-          isActive: true
-        })
-      } else if (path.includes('/news')) {
-        breadcrumbs.push({
-          label: 'News',
-          link: '/communications/news',
-          isActive: true
-        })
-      }
+    } else if (path === '/resources') {
+      breadcrumbs.push({
+        label: 'Resources',
+        link: '/resources',
+        isActive: true
+      })
     } else if (path.includes('/show-cues')) {
       breadcrumbs.push({
         label: 'Show Cues',
@@ -193,32 +153,6 @@ const Header = ({
         link: '/equipment',
         isActive: true
       })
-      
-      if (path.includes('/costume')) {
-        breadcrumbs.push({
-          label: 'Costume',
-          link: '/equipment/costume',
-          isActive: true
-        })
-      } else if (path.includes('/props')) {
-        breadcrumbs.push({
-          label: 'Stage Props',
-          link: '/equipment/props',
-          isActive: true
-        })
-      } else if (path.includes('/production')) {
-        breadcrumbs.push({
-          label: 'Production Equipment',
-          link: '/equipment/production',
-          isActive: true
-        })
-      } else if (path.includes('/list')) {
-        breadcrumbs.push({
-          label: 'Equipment List',
-          link: '/equipment/list',
-          isActive: true
-        })
-      }
     }
 
     return breadcrumbs

@@ -301,9 +301,47 @@ export const calendar = {
   },
 };
 
+export const dashboard = {
+  pictureSize: '90px',          // project picture on the project card
+  upcomingCount: 3,             // how many upcoming events to list
+  lookAheadMonths: 12,          // how far ahead to search for events
+  eventAccentWidth: '4px',      // colored bar on the left of each upcoming event
+};
+
+// Small help bubble that floats over the page (e.g. the info button in Resources)
+export const popover = {
+  width: '280px',
+  arrowSize: '10px',
+  zIndex: 30,
+};
+
+export const equipment = {
+  maxPhotos: 5,                         // per item
+  maxFileBytes: 10 * 1024 * 1024,       // also enforced by the storage folder
+  imageMaxMB: 1,                        // pictures are shrunk to about this size before upload
+  imageMaxPixels: 1600,
+  thumbSize: '56px',                    // picture in a request or offer
+  rowThumb: '28px',                     // tiny picture on a table line
+  rowHeight: '40px',
+  exchangeColumns: '28px minmax(0, 1.6fr) 52px minmax(0, 1fr)',                  // picture, item, I have / I want, who
+  columns: '28px minmax(0, 2fr) minmax(0, 1fr) 16px',                            // phone: most room for the name
+  columnsWide: '28px minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) 20px',       // desktop adds Owner
+  photoSize: '96px',                    // pictures inside the form
+};
+
+export const communications = {
+  maxFiles: 5,                       // attachments per message
+  maxFileBytes: 10 * 1024 * 1024,       // 10 MB per file (also enforced by the storage folder)
+  imageMaxMB: 1,                        // pictures are shrunk to about this size before upload
+  imageMaxPixels: 1600,
+  thumbSize: '72px',                    // picture preview size
+  refreshSeconds: 60,                   // how often the page re-checks for newly active messages
+  acceptedFiles: 'image/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt',
+};
+
 export const crewRoles = [
   'Director', 'Assistant Director', 'Stage Manager', 'Costume Designer',
   'Lighting Technician', 'Sound Technician', 'Musician', 'Technician', 'Other',
 ];
 
-export default { colors, castColors, buttons, headerButton, inputs, cards, pages, fonts, spacing, typography, borders, shadows, components, responsive, crewRoles, modals, removeButton, toggleChip, toggleSwitch, calendar };
+export default { colors, castColors, buttons, headerButton, inputs, cards, pages, fonts, spacing, typography, borders, shadows, components, responsive, crewRoles, modals, removeButton, toggleChip, toggleSwitch, calendar, dashboard, communications };
