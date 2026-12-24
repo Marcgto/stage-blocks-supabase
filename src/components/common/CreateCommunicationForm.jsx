@@ -29,7 +29,6 @@ const CreateCommunicationForm = ({ currentProject, members = [], communication =
   const alreadyLive = isEditing && new Date(communication.publish_at) <= new Date()
   const initialWhen = isEditing ? new Date(communication.publish_at) : nextHour()
 
-  const [title, setTitle] = useState(communication?.title || '')
   const [body, setBody] = useState(communication?.body || '')
   const [toEveryone, setToEveryone] = useState(communication ? communication.to_everyone : true)
   const [recipientIds, setRecipientIds] = useState(communication?.recipient_ids || [])
@@ -97,7 +96,7 @@ const CreateCommunicationForm = ({ currentProject, members = [], communication =
   const handleSubmit = async (e) => {
     e.preventDefault()
     setError('')
-    if (!title.trim()) { setError('Title is required'); return }
+    if (!body.trim() && keptFiles.length + newFiles.length === 0) { setError('Write a message or attach a file'); return }
     if (!toEveryone && recipientIds.length === 0) { setError('Choose who this message is for'); return }
 
     let publishAt
@@ -116,7 +115,7 @@ const CreateCommunicationForm = ({ currentProject, members = [], communication =
       for (const file of newFiles) uploaded.push(await uploadOne(file, crypto.randomUUID()))
 
       const payload = {
-        title: title.trim(),
+        title: '', // messages have no title any more (the column still exists and must not be empty-null)
         body: body.trim() || null,
         attachments: [...keptFiles, ...uploaded],
         to_everyone: toEveryone,
@@ -174,7 +173,7 @@ const CreateCommunicationForm = ({ currentProject, members = [], communication =
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: cards.content.elementGap }}>
         {errorBox}
-        <div style={{ color: colors.textPrimary }}>Delete "{communication.title}" for good? This cannot be undone. To keep it, archive it instead.</div>
+        <div style={{ color: colors.textPrimary }}>Delete this message for good? This cannot be undone. To keep it, archive it instead.</div>
         <div style={{ display: 'flex', gap: cards.content.elementGap, justifyContent: 'flex-end', marginTop: spacing.sm }}>
           <Button variant="secondary" onClick={() => setConfirmingDelete(false)} disabled={loading}>Back</Button>
           <Button onClick={handleDelete} disabled={loading}>{loading ? 'Deleting...' : 'Delete'}</Button>
@@ -188,13 +187,8 @@ const CreateCommunicationForm = ({ currentProject, members = [], communication =
       {errorBox}
 
       <div>
-        <Label>Title</Label>
-        <Input placeholder="e.g. Rehearsal moved to Thursday" value={title} onChange={(e) => setTitle(e.target.value)} disabled={loading} autoFocus />
-      </div>
-
-      <div>
         <Label>Message</Label>
-        <Input size="medium" placeholder="Write your message..." value={body} onChange={(e) => setBody(e.target.value)} disabled={loading} />
+        <Input size="medium" placeholder="Write your message..." value={body} onChange={(e) => setBody(e.target.value)} disabled={loading} autoFocus />
       </div>
 
       {/* Attachments */}

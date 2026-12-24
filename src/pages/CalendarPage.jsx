@@ -159,6 +159,15 @@ const CalendarPage = ({ currentProject, initialTypes = ALL_TYPES }) => {
     return addDays(startOfWeek(startOfMonth(date), { weekStartsOn: 0 }), index)
   }
 
+  // Mouse: a click anywhere in a day box (not on an event or the date number) adds an event.
+  // Done here instead of the calendar library's own slot detection, which kept being unreliable with a mouse.
+  const handleDayClick = (e) => {
+    if (!canEditCalendar || view !== 'month' || e.defaultPrevented) return
+    if (e.currentTarget.querySelector('.rbc-overlay')) return // this click only closes the "+ more" popup
+    const day = emptyDayAt(e.target, e.clientX, e.clientY)
+    if (day) handleSelectSlot({ start: day })
+  }
+
   // Phone: swipe left/right to move to the next/previous screen, quick tap on a day to add an event
   const touchStart = useRef(null)
   const handleTouchStart = (e) => {
@@ -237,6 +246,7 @@ const CalendarPage = ({ currentProject, initialTypes = ALL_TYPES }) => {
           className={`sb-calendar${canEditCalendar ? ' sb-addable' : ''}`}
           onTouchStart={handleTouchStart}
           onTouchEnd={handleTouchEnd}
+          onClick={handleDayClick}
           style={{
             height: calendar.height,
             minHeight: calendar.minHeight,
@@ -263,7 +273,7 @@ const CalendarPage = ({ currentProject, initialTypes = ALL_TYPES }) => {
             onNavigate={setDate}
             onView={setView}
             views={['month', 'week', 'day', 'agenda']}
-            selectable={canEditCalendar}
+            selectable={canEditCalendar && view !== 'month'}
             onSelectSlot={handleSelectSlot}
             onSelectEvent={(event) => setSelectedEvent(event.source)}
             eventPropGetter={eventStyle}

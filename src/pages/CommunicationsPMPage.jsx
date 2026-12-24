@@ -101,7 +101,7 @@ const CommunicationsPMPage = ({ currentProject }) => {
   const searched = useMemo(() => {
     const term = search.trim().toLowerCase()
     if (!term) return groups
-    const matches = (row) => `${row.title} ${row.body || ''}`.toLowerCase().includes(term)
+    const matches = (row) => `${row.body || ''}`.toLowerCase().includes(term)
     return {
       active: groups.active.filter(matches),
       standby: groups.standby.filter(matches),
@@ -181,11 +181,12 @@ const CommunicationsPMPage = ({ currentProject }) => {
     const standby = isStandby(row)
     return (
       <Card key={row.id}>
-        <div style={{ display: 'flex', gap: spacing.xs, alignItems: 'flex-start', justifyContent: 'space-between' }}>
-          <h3 style={{ margin: 0, color: colors.textPrimary, overflowWrap: 'anywhere' }}>{row.title}</h3>
-          {canManageCommunications && standby && <Chip label="Standby" backgroundColor={colors.textMuted} />}
-          {canManageCommunications && row.archived_at && <Chip label="Archived" backgroundColor={colors.textMuted} />}
-        </div>
+        {canManageCommunications && (standby || row.archived_at) && (
+          <div style={{ display: 'flex', gap: spacing.xs, marginBottom: spacing.xs }}>
+            {standby && <Chip label="Standby" backgroundColor={colors.textMuted} />}
+            {row.archived_at && <Chip label="Archived" backgroundColor={colors.textMuted} />}
+          </div>
+        )}
 
         <div style={{ display: 'flex', alignItems: 'center', gap: spacing.xs, color: colors.textMuted, ...typography.small, margin: `${spacing.xs} 0` }}>
           {standby ? <Clock size={14} /> : null}

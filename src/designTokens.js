@@ -40,8 +40,8 @@ export const inputs = {
   bg: '#FFFFFF',
   text: '#333333',
   placeholder: '#999999',
-  border: '#8B5A5A',
-  borderFocus: '#A0696B',
+  border: 'var(--accent-border, #8B5A5A)',
+  borderFocus: 'var(--accent, #A0696B)',
 };
 
 export const cards = {
@@ -142,7 +142,7 @@ export const colors = {
 
   // CARDS
   cardBg: '#FFFFFF',           // White card background
-  cardBorder: '#8B5A5A',       // Burgundy border
+  cardBorder: 'var(--accent-border, #8B5A5A)', // Burgundy border (the block's color in Modern mode)
 
   // TEXT
   textPrimary: '#333333',      // Main text color
@@ -150,8 +150,10 @@ export const colors = {
   textDisabled: '#CCCCCC',     // Disabled text
 
   // BUTTONS & ACCENTS
-  button: '#A0696B',           // Gold button color
-  buttonHover: '#9B7A25',      // Darker on hover
+  // --accent / --accent-hover are only set in Modern mode, inside an opened block (see pages/ModernHome.jsx);
+  // everywhere else the fallback after the comma is used, so Normal mode never changes.
+  button: 'var(--accent, #A0696B)',           // Button color
+  buttonHover: 'var(--accent-hover, #9B7A25)', // Darker on hover
   buttonDelete: '#a1a1a1',     // Red for delete actions
   buttonDeleteHover: '#C43B3B', // Darker red on hover
 
@@ -226,7 +228,7 @@ export const typography = {
 };
 
 export const borders = {
-  card: '2px solid #8B5A5A',
+  card: '2px solid var(--accent-border, #8B5A5A)',
   subtle: '1px solid #E0E0E0',
   radius: { card: '12px', pill: '20px', button: '8px' },
 };
@@ -316,19 +318,26 @@ export const dashboard = {
 export const modern = {
   columns: 2,                    // blocks per row
   gap: '12px',
-  tileHeight: '210px',           // tall enough for a small preview of what is inside
+  tileHeight: '116px',           // a block: white with a colored outline, icon and name only
   settingsTileHeight: '64px',    // Settings is a slim block across the full width at the bottom
-  previewPicture: '44px',        // project picture on the Projects block
-  previewPictureRadius: '10px',
-  previewPictureBg: 'rgba(255, 255, 255, 0.25)', // empty picture slot on a block
-  previewDot: '6px',             // marker before each event on the Calendars block
-  previewLines: 2,              // long text on a block is cut after this many lines
+  tileBorderWidth: '2px',        // the colored outline of a block (and of the page it opens)
   tileRadius: '20px',
-  iconSize: 28,
-  zoomSeconds: 0.45,             // how long a block takes to grow to full screen
+  iconSize: 36,
+  badgeSize: '24px',             // notification badge on a block
+  badgeFontSize: '13px',
+  zoomSeconds: 0.55,             // how long a block takes to grow to full screen
+  zoomEase: [0.32, 0.72, 0, 1],  // starts fast, settles gently (the iOS-style curve)
+  contentFadeSeconds: 0.2,       // page content fades in once the zoom has landed
   topBarHeight: '56px',
   maxWidth: '640px',             // keeps the grid tidy if opened on a wide screen
-  // Block colors when "Per section" is chosen in Settings (all dark enough for white text).
+  upNextIconSize: 20,            // icon before each line of the "Up next" card
+  upNextIconNudge: '1px',        // lines the icon up with the first line of text
+  upNextMessageLines: 3,         // the latest message is cut after this many lines
+  swatchSize: '36px',           // a color choice in Settings
+  swatchDotSize: '20px',         // the small dot showing a section's current color in Settings
+  // The ten colors people can pick from for each block (all dark enough for white text)
+  palette: ['#8C3B4A', '#7A4B2A', '#B05A2A', '#8A6D1F', '#1E6B50', '#2F6F73', '#1F3A5F', '#4A56A6', '#5B3A6B', '#5F5F66'],
+  // Starting color of each block when "Per section" is chosen in Settings (people can change them).
   // Any section not listed here keeps the sidebar color.
   sectionColors: {
     Dashboard: '#A0696B',

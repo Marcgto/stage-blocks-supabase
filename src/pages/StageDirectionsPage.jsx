@@ -6,9 +6,12 @@ import Modal from '../components/common/Modal'
 import PageTemplate from '../components/layout/PageTemplate'
 import CreateAnnotationForm from '../components/common/CreateAnnotationForm'
 import { supabase } from '../lib/supabase'
+import { useImpersonation } from '../hooks/useImpersonation'
 import { ChevronDown } from 'lucide-react'
 
-const StageDirectionsPage = ({ currentProject }) => {
+const StageDirectionsPage = ({ currentProject, user }) => {
+  const { canAddDirectorNotes } = useImpersonation() // project managers write notes for characters
+  const [characters, setCharacters] = useState([])
   const [scenes, setScenes] = useState([])
   const [selectedScene, setSelectedScene] = useState(null)
   const [scriptLines, setScriptLines] = useState([])
@@ -27,6 +30,8 @@ const StageDirectionsPage = ({ currentProject }) => {
   useEffect(() => {
     if (currentProject) {
       fetchScenes()
+      supabase.from('characters').select('id, name').eq('project_id', currentProject.id).order('sequence', { ascending: true })
+        .then(({ data }) => setCharacters(data || []))
     }
   }, [currentProject])
 
@@ -137,6 +142,22 @@ const StageDirectionsPage = ({ currentProject }) => {
   const getAnnotationsForLine = (lineNumber) => {
     return annotations.filter(a => a.line_number === lineNumber)
   }
+
+  // Character notes show which characters they are for, under the text
+  const chipContent = (annotation) => {
+    if (annotation.visibility !== 'characters') return annotation.content
+    const names = characters.filter((c) => (annotation.character_ids || []).includes(c.id)).map((c) => c.name).join(', ')
+    return (
+      <>
+        {annotation.content}
+        {names && <div style={{ fontSize: '12px', opacity: 0.85 }}>For: {names}</div>}
+      </>
+    )
+  }
+
+  // You can change your own notes; project managers can also change character notes
+  const canChange = (annotation) =>
+    annotation.created_by === user?.id || (annotation.visibility === 'characters' && canAddDirectorNotes)
 
   const handleChipClick = (annotation) => {
     setEditingAnnotation(annotation)
@@ -338,7 +359,7 @@ const StageDirectionsPage = ({ currentProject }) => {
                   onMouseLeave={(e) => e.currentTarget.style.opacity = '1'}
                   title="Click to edit"
                 >
-                  {annotation.content}
+                  {chipContent(annotation)}
                 </div>
               ))}
             </div>
@@ -400,7 +421,7 @@ const StageDirectionsPage = ({ currentProject }) => {
                           onMouseLeave={(e) => e.currentTarget.style.opacity = '1'}
                           title="Click to edit"
                         >
-                          {annotation.content}
+                          {chipContent(annotation)}
                         </div>
                       ))}
                     </div>
@@ -439,7 +460,7 @@ const StageDirectionsPage = ({ currentProject }) => {
           setDraggedLineNumber(null)
           setHoverLineNumber(null)
         }}
-        title={editingAnnotation ? 'Edit Annotation' : 'Add Annotation'}
+        title={editingAnnotation ? (canChange(editingAnnotation) ? 'Edit Annotation' : 'Note') : 'Add Annotation'}
       >
         {selectedScene && (
           <CreateAnnotationForm
@@ -447,6 +468,9 @@ const StageDirectionsPage = ({ currentProject }) => {
             scene={selectedScene}
             lineNumber={draggedLineNumber}
             annotation={editingAnnotation}
+            characters={characters}
+            canWriteCharacterNotes={canAddDirectorNotes}
+            readOnly={!!editingAnnotation && !canChange(editingAnnotation)}
             onSuccess={handleAnnotationSuccess}
             onCancel={() => {
               setIsCreateModalOpen(false)

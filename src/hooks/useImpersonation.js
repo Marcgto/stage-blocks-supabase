@@ -1,17 +1,18 @@
 import { useState, useEffect } from 'react'
 import { can } from '../permissions'
+import { useAppContext } from '../components/common/PageWrapper'
 
 // Event fired when the role changes, so every component using this hook updates at once
 const ROLE_CHANGE_EVENT = 'impersonatedRoleChange'
 
 export const useImpersonation = () => {
-  const [impersonatedRole, setRoleState] = useState(() => {
-    // Load from localStorage on mount
-    if (typeof window !== 'undefined') {
-      return localStorage.getItem('impersonatedRole') || 'cast'
-    }
-    return 'cast'
+  const { myRole } = useAppContext() // the role this login really has (until a role is picked in the header)
+  const [pickedRole, setRoleState] = useState(() => {
+    // Load from localStorage on mount (null = nobody picked a role in the header shield)
+    if (typeof window !== 'undefined') return localStorage.getItem('impersonatedRole')
+    return null
   })
+  const impersonatedRole = pickedRole || myRole || 'cast'
 
   // Save to localStorage and tell every other component using this hook
   const setImpersonatedRole = (role) => {

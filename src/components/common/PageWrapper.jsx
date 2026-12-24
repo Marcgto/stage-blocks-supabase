@@ -40,6 +40,31 @@ export const AppProvider = ({ children }) => {
   }
   const [loading, setLoading] = useState(true)
 
+  // The role this login really has in the open project (used until someone picks a role in the
+  // header shield): project owner -> project_creator, else from the Cast & Crew tags, else cast.
+  const [myRole, setMyRole] = useState(null)
+  useEffect(() => {
+    if (!user?.id || !currentProject?.id) { setMyRole(null); return undefined }
+    let cancelled = false
+    const find = async () => {
+      const [{ data: project }, { data: members }] = await Promise.all([
+        supabase.from('projects').select('user_id').eq('id', currentProject.id),
+        supabase.from('project_members').select('user_id, email, tags').eq('project_id', currentProject.id),
+      ])
+      let role = 'cast'
+      if (project?.[0]?.user_id === user.id) role = 'project_creator'
+      else {
+        const mine = (members || []).find((m) => m.user_id === user.id || (m.email && user.email && m.email.toLowerCase() === user.email.toLowerCase()))
+        const tags = mine?.tags || []
+        if (tags.includes('project_manager')) role = 'project_manager'
+        else if (tags.some((t) => t.startsWith('crew'))) role = 'crew'
+      }
+      if (!cancelled) setMyRole(role)
+    }
+    find().catch(() => {})
+    return () => { cancelled = true }
+  }, [user?.id, currentProject?.id])
+
   // Log whenever currentProject changes
   useEffect(() => {
     console.log('📍 currentProject changed to:', currentProject)
@@ -154,6 +179,7 @@ export const AppProvider = ({ children }) => {
   const value = {
     user,
     currentProject,
+    myRole,
     loading,
     handleProjectSelect,
     refreshCurrentProject,

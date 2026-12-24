@@ -137,11 +137,10 @@ export const RecentCommunicationsCard = ({ currentProject }) => {
             {recent === 0 ? `No new messages in the last ${dashboard.recentDays} days` : `${recent} new in the last ${dashboard.recentDays} days`}
           </div>
           <ItemRow onClick={() => navigate('/communications')} style={rowStyle}>
-            <div style={rowTitle}>{newest.title}</div>
             <div style={rowNote}>{formatInZone(newest.publish_at, 'MMM d · h:mm a')}</div>
-            {newest.body && (
-              <div style={{ ...rowNote, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{newest.body}</div>
-            )}
+            <div style={{ ...rowTitle, fontWeight: 400, display: '-webkit-box', WebkitLineClamp: 4, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+              {newest.body || 'Sent with an attachment.'}
+            </div>
           </ItemRow>
         </div>
       )}

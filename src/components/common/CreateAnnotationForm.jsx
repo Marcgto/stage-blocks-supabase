@@ -2,9 +2,17 @@ import React, { useState, useEffect } from 'react'
 import { colors, spacing, modals, castColors, cards } from '../../designTokens'
 import Input from '../common/Input'
 import Button from '../common/Button'
+import { ToggleChip, Label } from './CreateEventForm'
 import { supabase } from '../../lib/supabase'
 
-const CreateAnnotationForm = ({ currentProject, scene, lineNumber, annotation, onSuccess, onCancel }) => {
+// Two kinds of notes:
+//   Personal      - only the person who wrote it sees it (everyone can write these)
+//   For characters - written by a project manager; seen by the actors of those characters and by managers
+// `characters` is the project's character list; `canWriteCharacterNotes` is true for project managers;
+// `readOnly` is for a note this person may see but not change (e.g. a cast member opening a character note).
+const CreateAnnotationForm = ({ currentProject, scene, lineNumber, annotation, onSuccess, onCancel, characters = [], canWriteCharacterNotes = false, readOnly = false }) => {
+  const [kind, setKind] = useState('personal')
+  const [characterIds, setCharacterIds] = useState([])
   const [noteText, setNoteText] = useState('')
   const [selectedColor, setSelectedColor] = useState(castColors[0])
   const [showColorDropdown, setShowColorDropdown] = useState(false)
@@ -19,6 +27,8 @@ const CreateAnnotationForm = ({ currentProject, scene, lineNumber, annotation, o
     if (annotation) {
       setNoteText(annotation.content)
       setSelectedColor(annotation.color)
+      setKind(annotation.visibility || 'personal')
+      setCharacterIds(annotation.character_ids || [])
     } else if (castColors.length > 0) {
       setSelectedColor(castColors[0])
     }
@@ -29,6 +39,14 @@ const CreateAnnotationForm = ({ currentProject, scene, lineNumber, annotation, o
     if (!noteText.trim()) {
       setError('Note text is required')
       return
+    }
+    if (kind === 'characters' && characterIds.length === 0) {
+      setError('Choose at least one character')
+      return
+    }
+    const visibility = {
+      visibility: kind,
+      character_ids: kind === 'characters' ? characterIds : [],
     }
 
     try {
@@ -42,6 +60,7 @@ const CreateAnnotationForm = ({ currentProject, scene, lineNumber, annotation, o
           .update({
             content: noteText,
             color: selectedColor,
+            ...visibility,
           })
           .eq('id', annotation.id)
 
@@ -58,6 +77,7 @@ const CreateAnnotationForm = ({ currentProject, scene, lineNumber, annotation, o
             type: 'note',
             content: noteText,
             color: selectedColor,
+            ...visibility,
           }])
 
         if (insertError) throw insertError
@@ -107,6 +127,20 @@ const CreateAnnotationForm = ({ currentProject, scene, lineNumber, annotation, o
     )
   }
 
+  // A note this person may read but not change
+  if (readOnly) {
+    const names = characters.filter((c) => characterIds.includes(c.id)).map((c) => c.name).join(', ')
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: cards.content.elementGap }}>
+        {names && <div style={{ color: colors.textMuted }}>For: {names}</div>}
+        <div style={{ color: colors.textPrimary, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{annotation.content}</div>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: spacing.sm }}>
+          <Button variant="secondary" onClick={onCancel}>Close</Button>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: cards.content.elementGap }}>
       {error && (
@@ -118,6 +152,26 @@ const CreateAnnotationForm = ({ currentProject, scene, lineNumber, annotation, o
           color: colors.error,
         }}>
           {error}
+        </div>
+      )}
+
+      {/* Who sees this note. Only project managers can write notes for characters. */}
+      {canWriteCharacterNotes && (
+        <div>
+          <Label>Who sees it</Label>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: spacing.xs }}>
+            <ToggleChip label="Only me" selected={kind === 'personal'} onClick={() => setKind('personal')} disabled={loading} />
+            <ToggleChip label="For characters" selected={kind === 'characters'} onClick={() => setKind('characters')} disabled={loading} />
+          </div>
+          {kind === 'characters' && (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: spacing.xs, marginTop: spacing.xs }}>
+              {characters.length === 0 && <span style={{ color: colors.textMuted }}>No characters yet. Add some in Characters.</span>}
+              {characters.map((c) => (
+                <ToggleChip key={c.id} label={c.name} selected={characterIds.includes(c.id)} disabled={loading}
+                  onClick={() => setCharacterIds((ids) => (ids.includes(c.id) ? ids.filter((x) => x !== c.id) : [...ids, c.id]))} />
+              ))}
+            </div>
+          )}
         </div>
       )}
 
