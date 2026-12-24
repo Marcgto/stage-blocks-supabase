@@ -7,10 +7,14 @@ import ArchiveBanner from '../common/ArchiveBanner'
 import { NavigationProvider } from '../common/NavigationContext'
 import { useProject } from '../common/PageWrapper'
 import { colors, spacing, pages } from '../../designTokens'
-import { menuConfig } from '../../menuConfig'
+import { menuConfig as fullMenu } from '../../menuConfig'
+import { menuFor } from '../../permissions'
+import { useImpersonation } from '../../hooks/useImpersonation'
 
 const DashboardLayout = () => {
   const { currentProject } = useProject()
+  const { impersonatedRole } = useImpersonation()
+  const menuConfig = menuFor(fullMenu, impersonatedRole) // only what this role may see
   const location = useLocation()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [windowWidth, setWindowWidth] = useState(typeof window !== 'undefined' ? window.innerWidth : 1024)

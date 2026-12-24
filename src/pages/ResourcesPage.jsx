@@ -62,6 +62,15 @@ const ResourcesPage = ({ currentProject }) => {
     showSuccess('Resource deleted')
   }
 
+  // A starred link also appears on the Dashboard
+  const toggleStar = async (resource) => {
+    const { error: starError } = await supabase
+      .from('resources').update({ starred: !resource.starred }).eq('id', resource.id).eq('project_id', currentProject.id)
+    if (starError) return setError('Could not update the star')
+    await load()
+    showSuccess(resource.starred ? 'Removed from the Dashboard' : 'Now shown on the Dashboard')
+  }
+
   // Managers see every link; cast and crew only the ones meant for them
   const shown = canManageResources
     ? resources
@@ -79,7 +88,7 @@ const ResourcesPage = ({ currentProject }) => {
             <div style={{ position: 'relative', alignSelf: 'flex-start', display: 'flex', alignItems: 'center', gap: spacing.xs }}>
               <Button onClick={() => setForm({ resource: null })}>+ Add resource</Button>
               <InfoPopover label="What are resources?">
-                Use Resources to share links: a Drive folder, a group chat, a Discord server, and more.
+                Use Resources to share links: a Drive folder, a group chat, a Discord server, and more. Tap "Show on Dashboard" on a link to put it on everyone's Dashboard.
               </InfoPopover>
             </div>
           )}
@@ -114,6 +123,7 @@ const ResourcesPage = ({ currentProject }) => {
                     Visible to: {visibilityLabel(r.visible_to)}
                   </div>
                   <div style={buttonRow}>
+                    <Button variant="secondary" onClick={() => toggleStar(r)}>{r.starred ? '★ On the Dashboard' : '☆ Show on Dashboard'}</Button>
                     <Button variant="secondary" onClick={() => setForm({ resource: r })}>Edit</Button>
                     <Button variant="secondary" onClick={() => setDeletingId(r.id)}>Delete</Button>
                   </div>

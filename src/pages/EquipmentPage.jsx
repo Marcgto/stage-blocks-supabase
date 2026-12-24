@@ -113,6 +113,9 @@ const EquipmentPage = ({ currentProject }) => {
   const myId = myMember?.id
   const me = { memberId: myId || null, name: myMember?.name || user?.user_metadata?.full_name || user?.email || 'Someone' }
   const inChargeOf = (item) => item.in_charge_ids || sections.find((s) => s.id === item.section_id)?.in_charge_ids || []
+  // Project managers manage everything; anyone "in charge" of a section manages the items in that section only
+  const canEditIn = (sectionId) => canManageEquipment || (!!myId && !!sections.find((s) => s.id === sectionId)?.in_charge_ids?.includes(myId))
+  const editableSections = sections.filter((s) => canEditIn(s.id))
   const namesOf = (ids) => members.filter((m) => ids.includes(m.id)).map((m) => m.name).join(', ')
 
   const ownerOf = (item) => namesOf(item.owner_ids || []) || item.owner_name
@@ -158,8 +161,8 @@ const EquipmentPage = ({ currentProject }) => {
           </div>
 
           {tab === 'requests' ? (
-            <EquipmentRequests currentProject={currentProject} requests={requests} offers={offers} interests={interests} sections={sections} members={members}
-              me={me} userId={user?.id} photoLinks={photoLinks} canManage={canManageEquipment} onSaved={handleSaved} />
+            <EquipmentRequests currentProject={currentProject} requests={requests} offers={offers} interests={interests} sections={editableSections} members={members}
+              me={me} userId={user?.id} photoLinks={photoLinks} canManage={canManageEquipment} canApprove={editableSections.length > 0} onSaved={handleSaved} />
           ) : (
           <>
           {canManageEquipment && (
@@ -209,14 +212,14 @@ const EquipmentPage = ({ currentProject }) => {
                   </InfoPopover>
                   <span style={{ flex: 1 }} />
                   {canManageEquipment && (
-                    <>
-                      <button type="button" aria-label={`Edit ${section.name}`} onClick={() => setSectionForm({ section })} style={iconButton}>
-                        <Pencil size={18} />
-                      </button>
-                      <button type="button" aria-label={`Add to ${section.name}`} onClick={() => addTo(section.id)} style={iconButton}>
-                        <Plus size={22} />
-                      </button>
-                    </>
+                    <button type="button" aria-label={`Edit ${section.name}`} onClick={() => setSectionForm({ section })} style={iconButton}>
+                      <Pencil size={18} />
+                    </button>
+                  )}
+                  {canEditIn(section.id) && (
+                    <button type="button" aria-label={`Add to ${section.name}`} onClick={() => addTo(section.id)} style={iconButton}>
+                      <Plus size={22} />
+                    </button>
                   )}
                 </div>
 
@@ -255,7 +258,7 @@ const EquipmentPage = ({ currentProject }) => {
       )}
 
       {/* With one section picked, a floating + stays within reach however far you scroll */}
-      {canManageEquipment && tab === 'items' && sections.some((s) => s.id === filter) && (
+      {tab === 'items' && sections.some((s) => s.id === filter) && canEditIn(filter) && (
         <button type="button" aria-label={`Add to ${sections.find((s) => s.id === filter).name}`} onClick={() => addTo(filter)}
           style={{
             position: 'fixed', right: calendar.fabOffset, bottom: calendar.fabOffset, zIndex: calendar.fabZIndex,
@@ -270,7 +273,7 @@ const EquipmentPage = ({ currentProject }) => {
       <Modal isOpen={!!itemForm} onClose={() => setItemForm(null)}
         title={itemForm?.item ? 'Edit Item' : `Add to ${sections.find((s) => s.id === itemForm?.sectionId)?.name || ''}`}>
         {itemForm && (
-          <CreateEquipmentForm currentProject={currentProject} sections={sections} members={members} photoLinks={photoLinks}
+          <CreateEquipmentForm currentProject={currentProject} sections={editableSections} members={members} photoLinks={photoLinks}
             item={itemForm.item} sectionId={itemForm.sectionId} lockSection={!itemForm.item} onSuccess={handleSaved} onCancel={() => setItemForm(null)} />
         )}
       </Modal>
@@ -292,7 +295,7 @@ const EquipmentPage = ({ currentProject }) => {
             <div>In charge: <MemberTags members={members} ids={inChargeOf(viewing)} /></div>
             {(viewing.brought || viewing.returned) && <div>{viewing.returned ? 'Returned' : 'Brought'}</div>}
             {viewing.note && <div style={muted}>{viewing.note}</div>}
-            {canManageEquipment && (
+            {canEditIn(viewing.section_id) && (
               <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
                 <Button onClick={() => { setItemForm({ item: viewing }); setViewing(null) }}>Edit</Button>
               </div>

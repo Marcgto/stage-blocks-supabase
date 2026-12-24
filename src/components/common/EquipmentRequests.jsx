@@ -15,7 +15,7 @@ const dayLabel = (value) => {
 }
 
 // The "Exchange" tab of the Equipment page: one line per post; tap a line for the details
-const EquipmentRequests = ({ currentProject, requests, offers, interests, sections, members, me, userId, photoLinks, canManage, onSaved }) => {
+const EquipmentRequests = ({ currentProject, requests, offers, interests, sections, members, me, userId, photoLinks, canManage, canApprove, onSaved }) => {
   const [openId, setOpenId] = useState(null)     // the line whose details are showing
   const [form, setForm] = useState(null)         // { kind, post, request }
   const [confirming, setConfirming] = useState(null) // offer
@@ -71,7 +71,7 @@ const EquipmentRequests = ({ currentProject, requests, offers, interests, sectio
   ))
   const approveAndEdit = (offer) => (
     <>
-      {canManage && <Button onClick={() => openApprove(offer)}>Approve</Button>}
+      {canApprove && <Button onClick={() => openApprove(offer)}>Approve</Button>}
       {canEdit(offer) && <Button variant="secondary" onClick={() => openForm({ kind: 'offer', post: offer })}>Edit</Button>}
     </>
   )

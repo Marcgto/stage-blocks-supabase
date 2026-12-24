@@ -22,6 +22,8 @@ import MicrophonesCuesPage from './pages/MicrophonesCuesPage'
 import LightingCuesPage from './pages/LightingCuesPage'
 import CueSetupPage from './pages/CueSetupPage'
 import EquipmentPage from './pages/EquipmentPage'
+import ModernHome from './pages/ModernHome'
+import { getDisplayMode, isPhoneScreen } from './displayMode'
 
 // Wrap all pages with withProject HOC
 const WrappedDashboard = withProject(Dashboard)
@@ -47,6 +49,8 @@ function AppContent() {
   // Get last viewed page from localStorage, default to /dashboard
   const getDefaultRoute = () => {
     if (typeof window !== 'undefined') {
+      // Modern display on a phone: the block home screen is the landing page
+      if (getDisplayMode() === 'modern' && isPhoneScreen()) return '/modern'
       const lastPage = localStorage.getItem('lastViewedPage')
       return lastPage && lastPage !== '/' ? lastPage : '/dashboard'
     }
@@ -64,6 +68,9 @@ function AppContent() {
         {user === undefined ? (
           <Route path="*" element={<div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', backgroundColor: colors.background, fontFamily: fonts.primary, fontSize: '18px', color: colors.textPrimary }}>Loading your projects...</div>} />
         ) : user ? (
+          <>
+          {/* Prototype of the "modern" phone layout (not in any menu; see pages/ModernHome.jsx) */}
+          <Route path="/modern" element={<ModernHome />} />
           <Route element={<DashboardLayout />}>
             <Route path="/dashboard" element={<WrappedDashboard />} />
             <Route path="/projects" element={<WrappedProjectSelector />} />
@@ -91,6 +98,7 @@ function AppContent() {
             <Route path="/profile" element={<ProfileSettingsPage />} />
             <Route path="*" element={<Navigate to={getDefaultRoute()} />} />
           </Route>
+          </>
         ) : (
           <Route path="*" element={<Navigate to="/login" />} />
         )}

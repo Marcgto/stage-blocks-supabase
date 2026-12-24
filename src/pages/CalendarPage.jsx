@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react'
-import { Plus } from 'lucide-react'
+import { Plus, X } from 'lucide-react'
 import ToggleSwitch from '../components/common/ToggleSwitch'
 import CalendarToolbar, { stepDate } from '../components/common/CalendarToolbar'
 import { Calendar, dateFnsLocalizer } from 'react-big-calendar'
@@ -7,7 +7,7 @@ import { format, parse, startOfWeek, startOfMonth, getDay, addDays, addMonths, s
 import { enUS } from 'date-fns/locale'
 import 'react-big-calendar/lib/css/react-big-calendar.css'
 import '../styles/calendar.css'
-import { colors, cards, spacing, calendar, fonts, buttons } from '../designTokens'
+import { colors, cards, spacing, calendar, fonts, buttons, typography } from '../designTokens'
 import Card from '../components/common/Card'
 import Modal from '../components/common/Modal'
 import PageTemplate from '../components/layout/PageTemplate'
@@ -49,6 +49,12 @@ const CalendarPage = ({ currentProject, initialTypes = ALL_TYPES }) => {
   // Opens on Month, then remembers the last view picked on this device
   const [view, setView] = useState(() => localStorage.getItem('calendarView') || 'month')
   useEffect(() => { localStorage.setItem('calendarView', view) }, [view])
+
+  const [showHint, setShowHint] = useState(() => localStorage.getItem('calendarAddHintDone') !== 'yes')
+  const dismissHint = () => {
+    localStorage.setItem('calendarAddHintDone', 'yes')
+    setShowHint(false)
+  }
 
   const [selectedEvent, setSelectedEvent] = useState(null) // details popup
   const [form, setForm] = useState(null)                    // { event } or { defaultStart }
@@ -125,6 +131,7 @@ const CalendarPage = ({ currentProject, initialTypes = ALL_TYPES }) => {
     setActiveTypes((types) => (types.includes(type) ? types.filter((t) => t !== type) : [...types, type]))
 
   const handleSaved = async (message) => {
+    dismissHint()
     setForm(null)
     setSelectedEvent(null)
     await fetchEvents()
@@ -208,6 +215,17 @@ const CalendarPage = ({ currentProject, initialTypes = ALL_TYPES }) => {
           hasFilters={scope === 'mine' || activeTypes.length < ALL_TYPES.length}
         />
 
+        {/* One-time tip for project managers; gone for good once closed or after the first save */}
+        {canEditCalendar && showHint && (
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: spacing.xs, color: colors.textMuted, marginBottom: cards.content.elementGap, ...typography.small }}>
+            <span>{isMobile ? 'Tap' : 'Click'} a day to add an event</span>
+            <button type="button" aria-label="Close tip" onClick={dismissHint}
+              style={{ display: 'flex', padding: spacing.xs, border: 'none', background: 'none', cursor: 'pointer', color: colors.textMuted }}>
+              <X size={16} />
+            </button>
+          </div>
+        )}
+
         {scope === 'mine' && !loading && !myMember && (
           <div style={{ color: colors.textMuted, marginBottom: cards.content.elementGap }}>
             Your login email isn't in this project's Cast & Crew, so My schedule is empty.
@@ -216,7 +234,7 @@ const CalendarPage = ({ currentProject, initialTypes = ALL_TYPES }) => {
 
         {/* The calendar (styled from design tokens via CSS variables, see styles/calendar.css) */}
         <div
-          className="sb-calendar"
+          className={`sb-calendar${canEditCalendar ? ' sb-addable' : ''}`}
           onTouchStart={handleTouchStart}
           onTouchEnd={handleTouchEnd}
           style={{
@@ -229,6 +247,7 @@ const CalendarPage = ({ currentProject, initialTypes = ALL_TYPES }) => {
             '--sb-border': calendar.gridBorder,
             '--sb-today': calendar.todayBg,
             '--sb-offrange': calendar.offRangeBg,
+            '--sb-add-hover': calendar.addHoverBg,
             '--sb-accent': colors.button,
             '--sb-accent-text': colors.white,
             '--sb-radius': buttons.borderRadius,

@@ -1,41 +1,33 @@
 // Menu configuration - single source of truth for all navigation
-// Structure: { label, path, submenu: [] }
+// Structure: { label, path, area, submenu: [] }
+// "area" is the row of the permissions table in src/permissions.js that decides who sees the item.
 
 export const menuConfig = [
-  { label: 'Dashboard', path: '/dashboard' },
+  { label: 'Dashboard', path: '/dashboard', area: 'dashboard' },
   {
     label: 'Projects',
     path: '/projects',
     submenu: [
-      { label: 'Project Selector', path: '/projects' },
-      { label: 'Cast & Crew', path: '/cast-crew' },
-      { label: 'Characters', path: '/characters' },
-      { label: 'Script', path: '/script' },
+      { label: 'Project Selector', path: '/projects', area: 'projects' },
+      { label: 'Cast & Crew', path: '/cast-crew', area: 'cast_crew' },
+      { label: 'Characters', path: '/characters', area: 'characters' },
+      { label: 'Script', path: '/script', area: 'script' },
     ],
   },
   // One page: Stage Directions (rehearsal dates are in Calendars)
-  { label: 'Rehearsals', path: '/stage-directions', hideSubHeader: true },
+  { label: 'Rehearsals', path: '/stage-directions', area: 'rehearsals', hideSubHeader: true },
   // One shared calendar page (the "Show" panel filters Rehearsal / Production / Community).
   // hideSubHeader: nothing to switch between, so the sub-header bar is not shown.
-  { label: 'Calendars', path: '/calendars', hideSubHeader: true },
+  { label: 'Calendars', path: '/calendars', area: 'calendars', hideSubHeader: true },
   // One page: messages from the project managers (no subsections)
-  { label: 'Communications', path: '/communications', hideSubHeader: true },
+  { label: 'Communications', path: '/communications', area: 'communications', hideSubHeader: true },
   // Links to shared drives, group chats, etc.
-  { label: 'Resources', path: '/resources', hideSubHeader: true },
-  {
-    label: 'Show Cues',
-    path: '/show-cues',
-    submenu: [
-      { label: 'Sound', path: '/show-cues/sound' },
-      { label: 'Music', path: '/show-cues/music' },
-      { label: 'Microphones', path: '/show-cues/microphones' },
-      { label: 'Lighting', path: '/show-cues/lighting' },
-      { label: 'Cue Setup', path: '/show-cues/setup' },
-    ],
-  },
+  { label: 'Resources', path: '/resources', area: 'resources', hideSubHeader: true },
+  // Show Cues is parked for now (pages and routes are kept; to bring it back, restore this entry):
+  // { label: 'Show Cues', path: '/show-cues', submenu: [Sound, Music, Microphones, Lighting, Cue Setup] }
   // One page: costumes, props and gear
-  { label: 'Equipment', path: '/equipment', hideSubHeader: true },
-  { label: 'Settings', path: '/profile' },
+  { label: 'Equipment', path: '/equipment', area: 'equipment', hideSubHeader: true },
+  { label: 'Settings', path: '/profile', area: 'settings' },
 ]
 
 // Helper function to find which menu section a path belongs to

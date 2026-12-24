@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { can } from '../permissions'
 
 // Event fired when the role changes, so every component using this hook updates at once
 const ROLE_CHANGE_EVENT = 'impersonatedRoleChange'
@@ -26,21 +27,20 @@ export const useImpersonation = () => {
     return () => window.removeEventListener(ROLE_CHANGE_EVENT, handleRoleChange)
   }, [])
 
-  // Permission booleans based on role
-  const canAddDirectorNotes = impersonatedRole === 'project_manager' || impersonatedRole === 'project_creator'
-  const canEditProjectSettings = impersonatedRole === 'project_manager' || impersonatedRole === 'project_creator'
-  const canInviteMembers = impersonatedRole === 'project_manager' || impersonatedRole === 'project_creator'
-  const canDeleteOthersNotes = impersonatedRole === 'project_manager' || impersonatedRole === 'project_creator'
-  const canEditCalendar = impersonatedRole === 'project_manager' || impersonatedRole === 'project_creator'
-
-  const canManageCommunications = impersonatedRole === 'project_manager' || impersonatedRole === 'project_creator'
-
-  const canManageResources = impersonatedRole === 'project_manager' || impersonatedRole === 'project_creator'
-
-  const canManageEquipment = impersonatedRole === 'project_manager' || impersonatedRole === 'project_creator'
+  // Every answer comes from the table in src/permissions.js
+  const allowed = (area, level) => can(impersonatedRole, area, level)
+  const canAddDirectorNotes = allowed('rehearsals', 'manage')
+  const canEditProjectSettings = allowed('projects', 'manage')
+  const canInviteMembers = allowed('cast_crew', 'manage')
+  const canDeleteOthersNotes = allowed('rehearsals', 'manage')
+  const canEditCalendar = allowed('calendars', 'manage')
+  const canManageCommunications = allowed('communications', 'manage')
+  const canManageResources = allowed('resources', 'manage')
+  const canManageEquipment = allowed('equipment', 'manage')
 
   return {
     impersonatedRole,
+    allowed, // allowed('equipment', 'add') -> true / false
     canManageEquipment,
     canManageResources,
     canManageCommunications,

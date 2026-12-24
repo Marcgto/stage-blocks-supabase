@@ -74,6 +74,30 @@
   padding: 6px 0;
 }
 
+/* Project managers can click an empty day to add an event: hint it with a pointer, a tint and a faint + on hover.
+   (Only when the page adds the sb-addable class; phones have no hover, they get the hint line instead.) */
+.sb-calendar.sb-addable .rbc-month-view .rbc-day-bg {
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .sb-calendar.sb-addable .rbc-month-view .rbc-day-bg:hover {
+    background-color: var(--sb-add-hover);
+    position: relative;
+  }
+  .sb-calendar.sb-addable .rbc-month-view .rbc-day-bg:hover::after {
+    content: '+';
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    color: var(--sb-accent);
+    opacity: 0.35;
+    pointer-events: none;
+  }
+}
+
 /* Today and days outside the month */
 .sb-calendar .rbc-today {
   background-color: var(--sb-today);

@@ -39,10 +39,10 @@ const ProjectSelectorPage = ({ currentProject }) => {
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) navigate('/login')
 
+      // The database only returns projects this person created or is a member of
       const { data, error: fetchError } = await supabase
         .from('projects')
         .select('*')
-        .eq('user_id', user.id)
 
       if (fetchError) throw fetchError
       setProjects(data || [])

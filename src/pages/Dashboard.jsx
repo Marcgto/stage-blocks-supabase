@@ -1,46 +1,25 @@
 import React from 'react'
-import { Image } from 'lucide-react'
 import { useAppContext } from '../components/common/PageWrapper'
-import { colors, cards, borders, dashboard, spacing } from '../designTokens'
+import { cards } from '../designTokens'
 import PageTemplate from '../components/layout/PageTemplate'
-import Card from '../components/common/Card'
 import UpcomingEventsCard from '../components/common/UpcomingEventsCard'
+import { ProjectCard, RecentCommunicationsCard, StarredResourcesCard, EquipmentRequestsCard } from '../components/common/DashboardCards'
 
 const Dashboard = () => {
   const { currentProject, loading } = useAppContext()
-
-  const pictureStyle = {
-    width: dashboard.pictureSize,
-    height: dashboard.pictureSize,
-    borderRadius: borders.radius.card,
-    objectFit: 'cover',
-    border: `2px solid ${colors.textMuted}`,
-    flexShrink: 0,
-  }
 
   return (
     // The project name is already in the top bar, so the page has no title of its own
     <PageTemplate isLoading={loading}>
       {currentProject && !loading && (
+        // Every card has the same fixed height (dashboard.cardHeight), so the rows line up
         <div style={{ ...cards.layouts.twoColumn, gap: cards.gapBetween, alignItems: 'start' }}>
-          {/* Card 1: Project picture + description */}
-          <Card>
-            <div style={{ display: 'flex', gap: spacing.sm, alignItems: 'flex-start' }}>
-              {currentProject.picture_url ? (
-                <img src={currentProject.picture_url} alt={currentProject.name} style={pictureStyle} />
-              ) : (
-                <div style={{ ...pictureStyle, backgroundColor: colors.textMuted, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <Image size={32} color={colors.white} />
-                </div>
-              )}
-              <p style={{ color: colors.textMuted, margin: 0, minWidth: 0, overflowWrap: 'anywhere' }}>
-                {currentProject.description || 'No description added yet.'}
-              </p>
-            </div>
-          </Card>
-
-          {/* Card 2: Next events from the calendar */}
+          <ProjectCard currentProject={currentProject} />
           <UpcomingEventsCard currentProject={currentProject} />
+          {/* Each of these shows only if this role may see that area (src/permissions.js) */}
+          <RecentCommunicationsCard currentProject={currentProject} />
+          <StarredResourcesCard currentProject={currentProject} />
+          <EquipmentRequestsCard currentProject={currentProject} />
         </div>
       )}
     </PageTemplate>

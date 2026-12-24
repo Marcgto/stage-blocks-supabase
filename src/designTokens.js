@@ -292,6 +292,7 @@ export const calendar = {
   gridBorder: '#E0E0E0',
   todayBg: '#FBF5F5',
   offRangeBg: '#F7F7F7',
+  addHoverBg: '#FAF0F0',       // an empty day square under the mouse (project managers: click to add)
   headerText: '#656565',
   // One color per event type
   eventTypes: {
@@ -306,6 +307,39 @@ export const dashboard = {
   upcomingCount: 3,             // how many upcoming events to list
   lookAheadMonths: 12,          // how far ahead to search for events
   eventAccentWidth: '4px',      // colored bar on the left of each upcoming event
+  cardHeight: '340px',          // every dashboard card is exactly this tall; longer content scrolls inside
+  recentDays: 7,                // "new messages" counts the last this-many days
+  requestCount: 3,              // how many equipment requests to list
+};
+
+// "Modern" phone layout (prototype at /modern): square blocks that zoom open to full screen
+export const modern = {
+  columns: 2,                    // blocks per row
+  gap: '12px',
+  tileHeight: '210px',           // tall enough for a small preview of what is inside
+  settingsTileHeight: '64px',    // Settings is a slim block across the full width at the bottom
+  previewPicture: '44px',        // project picture on the Projects block
+  previewPictureRadius: '10px',
+  previewPictureBg: 'rgba(255, 255, 255, 0.25)', // empty picture slot on a block
+  previewDot: '6px',             // marker before each event on the Calendars block
+  previewLines: 2,              // long text on a block is cut after this many lines
+  tileRadius: '20px',
+  iconSize: 28,
+  zoomSeconds: 0.45,             // how long a block takes to grow to full screen
+  topBarHeight: '56px',
+  maxWidth: '640px',             // keeps the grid tidy if opened on a wide screen
+  // Block colors when "Per section" is chosen in Settings (all dark enough for white text).
+  // Any section not listed here keeps the sidebar color.
+  sectionColors: {
+    Dashboard: '#A0696B',
+    Projects: '#8C3B4A',
+    Rehearsals: '#7A4B2A',
+    Calendars: '#1F3A5F',
+    Communications: '#5B3A6B',
+    Resources: '#2F6F73',
+    Equipment: '#1E6B50',
+    Settings: '#5F5F66',
+  },
 };
 
 // Small help bubble that floats over the page (e.g. the info button in Resources)

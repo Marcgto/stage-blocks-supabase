@@ -11,6 +11,7 @@ import Button from './Button'
 import Modal from './Modal'
 import EventDetails from './EventDetails'
 import { useAppContext } from './PageWrapper'
+import { cardBox } from './DashboardCards'
 import { useImpersonation } from '../../hooks/useImpersonation'
 import { expandEvents } from '../../utils/recurrence'
 import { supabase } from '../../lib/supabase'
@@ -79,7 +80,7 @@ const UpcomingEventsCard = ({ currentProject }) => {
   }, [rows, canEditCalendar, myMember?.id])
 
   return (
-    <Card>
+    <Card style={cardBox}>
       <CardHeader title="Upcoming" />
 
       {loading && <p style={{ color: colors.textMuted, margin: 0 }}>Loading...</p>}
