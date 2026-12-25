@@ -9,6 +9,7 @@ const Input = ({
   disabled = false,
   className = '',
   type = 'text',
+  align = 'left',
   ...props
 }) => {
   const [isFocused, setIsFocused] = useState(false)
@@ -31,6 +32,7 @@ const Input = ({
     opacity: disabled ? 0.5 : 1,
     transition: 'all 0.2s ease-in-out',
     boxSizing: 'border-box',
+    textAlign: align,
     ...(size === 'large' && { resize: sizeConfig.resize }),
   }
   

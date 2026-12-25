@@ -323,6 +323,11 @@ export const modern = {
   tileBorderWidth: '2px',        // the colored outline of a block (and of the page it opens)
   tileRadius: '20px',
   iconSize: 36,
+  iconMoveSeconds: 0.6,          // the small move an icon makes (hover, press, and once on opening)
+  waveStartMs: 400,              // delay before the icons make that move one after another
+  waveGapMs: 140,                // pause between one icon and the next
+  headerHeight: '64px',         // the colored header card at the top
+  bubbleWidth: '170px',         // the small box that explains a badge's number
   badgeSize: '24px',             // notification badge on a block
   badgeFontSize: '13px',
   zoomSeconds: 0.55,             // how long a block takes to grow to full screen
@@ -366,10 +371,39 @@ export const equipment = {
   thumbSize: '56px',                    // picture in a request or offer
   rowThumb: '28px',                     // tiny picture on a table line
   rowHeight: '40px',
-  exchangeColumns: '28px minmax(0, 1.6fr) 52px minmax(0, 1fr)',                  // picture, item, I have / I want, who
+  exchangeColumns: '28px minmax(0, 1.6fr) minmax(0, 1fr)',                       // picture, item, who (one card each for I want / I have)
   columns: '28px minmax(0, 2fr) minmax(0, 1fr) 16px',                            // phone: most room for the name
   columnsWide: '28px minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) 20px',       // desktop adds Owner
   photoSize: '96px',                    // pictures inside the form
+};
+
+// Tap feedback on every button (see src/pressEffect.js)
+export const press = {
+  scale: 0.97,                   // how much a button shrinks while pressed
+  releaseMs: 120,                // how fast it springs back
+  ripple: true,                  // false = no ripple, press-in only
+  rippleMs: 450,
+  rippleOpacity: 0.18,
+  rippleMaxHeight: 400,          // no ripple on huge areas
+  rippleZIndex: 100000,          // above pop-up windows
+  pageFadeMs: 150,               // a page fades in this fast when it opens
+};
+
+export const measurements = {
+  inputWidth: '84px',                   // number box on each measurement line
+  dateWidth: '160px',                   // "Last measured" date box
+  unitWidth: '28px',                    // "cm" / "in" label next to the box
+  inchesPerCm: 1 / 2.54,
+};
+
+export const venue = {
+  bucket: 'venue-plans',
+  maxFileBytes: 10 * 1024 * 1024,       // 10 MB (also enforced by the storage folder)
+  imageMaxMB: 1,                        // pictures are shrunk to about this size before upload
+  imageMaxPixels: 2400,                 // a bit larger than other pictures so plan details stay readable
+  acceptedFiles: 'image/*,.pdf',
+  thumbSize: '96px',                    // small picture of the plan on the Resources card
+  linkSeconds: 3600,                    // how long the temporary link to the private file works
 };
 
 export const communications = {

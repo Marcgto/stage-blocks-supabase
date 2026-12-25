@@ -57,6 +57,13 @@ Everything must look the same across the whole site.
     `Toast`, `ComingSoon`
   - Patterns: list page + `Modal` + one form component that handles both create and edit
     (`editingItem` prop), delete with confirmation at the bottom of the form.
+- **Two layouts, one set of pages (Normal and Modern).** Every new feature must work in both,
+  and Claude must check both before calling it done (Modern = phone width, Display setting).
+  Pages are shared: a change inside a page shows in both automatically. But whenever a feature
+  adds a new page, menu item or submenu item, also add its address to `PAGES` in
+  `src/pages/ModernHome.jsx` (dev console warns if it is missing). Anything built around the page
+  (header, badges, home cards) must be added to the Modern home too, using the same permissions
+  and design tokens. Settings that are only for one layout (e.g. Display, section colors) say so.
 - Page side spacing comes only from `pages.outerPaddingMobile` / `pages.outerPaddingDesktop`
   (used by both `DashboardLayout` and `PageTemplate`).
 - Font: Kumbh Sans everywhere (`fonts.primary`); Cormorant Garamond only for the Stage Blocks logo.

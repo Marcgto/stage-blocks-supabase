@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react'
-import { pages, colors } from '../../designTokens'
+import { pages, colors, press } from '../../designTokens'
 import Card from '../common/Card'
 
 const PageTemplate = ({
@@ -22,7 +22,7 @@ const PageTemplate = ({
   const padding = isMobile ? pages.outerPaddingMobile : pages.outerPaddingDesktop
 
   return (
-    <div style={{ maxWidth: pages.maxWidth, margin: pages.marginH, padding }}>
+    <div style={{ maxWidth: pages.maxWidth, margin: pages.marginH, padding, animation: `sbPageIn ${press.pageFadeMs}ms ease-out` }}>
       {/* Title */}
       {title && (
         <h1 style={{ color: colors.textPrimary, marginBottom: '24px', marginTop: 0 }}>

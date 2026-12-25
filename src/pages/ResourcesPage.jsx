@@ -6,6 +6,7 @@ import Card from '../components/common/Card'
 import Button from '../components/common/Button'
 import Modal from '../components/common/Modal'
 import InfoPopover from '../components/common/InfoPopover'
+import VenueCard from '../components/common/VenueCard'
 import CreateResourceForm, { AUDIENCES } from '../components/common/CreateResourceForm'
 import { useImpersonation } from '../hooks/useImpersonation'
 import { supabase } from '../lib/supabase'
@@ -62,15 +63,6 @@ const ResourcesPage = ({ currentProject }) => {
     showSuccess('Resource deleted')
   }
 
-  // A starred link also appears on the Dashboard
-  const toggleStar = async (resource) => {
-    const { error: starError } = await supabase
-      .from('resources').update({ starred: !resource.starred }).eq('id', resource.id).eq('project_id', currentProject.id)
-    if (starError) return setError('Could not update the star')
-    await load()
-    showSuccess(resource.starred ? 'Removed from the Dashboard' : 'Now shown on the Dashboard')
-  }
-
   // Managers see every link; cast and crew only the ones meant for them
   const shown = canManageResources
     ? resources
@@ -88,10 +80,13 @@ const ResourcesPage = ({ currentProject }) => {
             <div style={{ position: 'relative', alignSelf: 'flex-start', display: 'flex', alignItems: 'center', gap: spacing.xs }}>
               <Button onClick={() => setForm({ resource: null })}>+ Add resource</Button>
               <InfoPopover label="What are resources?">
-                Use Resources to share links: a Drive folder, a group chat, a Discord server, and more. Tap "Show on Dashboard" on a link to put it on everyone's Dashboard.
+                Use Resources to share links: a Drive folder, a group chat, a Discord server, and more. The Venue card at the top holds the name, address and plan of the venue.
               </InfoPopover>
             </div>
           )}
+
+          {/* The venue is always the first card */}
+          <VenueCard currentProject={currentProject} canEdit={canManageResources} onSaved={showSuccess} />
 
           {shown.length === 0 ? (
             <Card><p style={{ color: colors.textMuted, margin: 0 }}>No resources yet.</p></Card>
@@ -123,7 +118,6 @@ const ResourcesPage = ({ currentProject }) => {
                     Visible to: {visibilityLabel(r.visible_to)}
                   </div>
                   <div style={buttonRow}>
-                    <Button variant="secondary" onClick={() => toggleStar(r)}>{r.starred ? '★ On the Dashboard' : '☆ Show on Dashboard'}</Button>
                     <Button variant="secondary" onClick={() => setForm({ resource: r })}>Edit</Button>
                     <Button variant="secondary" onClick={() => setDeletingId(r.id)}>Delete</Button>
                   </div>

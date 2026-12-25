@@ -11,6 +11,7 @@ import Modal from '../components/common/Modal'
 import { ToggleChip } from '../components/common/CreateEventForm'
 import CreateEquipmentForm from '../components/common/CreateEquipmentForm'
 import EquipmentRequests from '../components/common/EquipmentRequests'
+import CostumeMeasurements from '../components/common/CostumeMeasurements'
 import { PHOTO_BUCKET } from '../components/common/EquipmentPhotos'
 import CreateEquipmentSectionForm from '../components/common/CreateEquipmentSectionForm'
 import { useImpersonation } from '../hooks/useImpersonation'
@@ -116,6 +117,8 @@ const EquipmentPage = ({ currentProject }) => {
   // Project managers manage everything; anyone "in charge" of a section manages the items in that section only
   const canEditIn = (sectionId) => canManageEquipment || (!!myId && !!sections.find((s) => s.id === sectionId)?.in_charge_ids?.includes(myId))
   const editableSections = sections.filter((s) => canEditIn(s.id))
+  // Body measurements are private: project managers and whoever is in charge of a worn section (Costumes)
+  const canSeeMeasurements = canManageEquipment || editableSections.some((s) => s.is_worn)
   const namesOf = (ids) => members.filter((m) => ids.includes(m.id)).map((m) => m.name).join(', ')
 
   const ownerOf = (item) => namesOf(item.owner_ids || []) || item.owner_name
@@ -158,9 +161,12 @@ const EquipmentPage = ({ currentProject }) => {
           <div style={chipRow}>
             <ToggleChip label="Inventory" selected={tab === 'items'} onClick={() => setTab('items')} />
             <ToggleChip label="Exchange" selected={tab === 'requests'} onClick={() => setTab('requests')} />
+            {canSeeMeasurements && <ToggleChip label="Measurements" selected={tab === 'measures'} onClick={() => setTab('measures')} />}
           </div>
 
-          {tab === 'requests' ? (
+          {tab === 'measures' && canSeeMeasurements ? (
+            <CostumeMeasurements currentProject={currentProject} members={members} onSaved={(m) => { setSuccess(m); setTimeout(() => setSuccess(''), 3000) }} />
+          ) : tab === 'requests' ? (
             <EquipmentRequests currentProject={currentProject} requests={requests} offers={offers} interests={interests} sections={editableSections} members={members}
               me={me} userId={user?.id} photoLinks={photoLinks} canManage={canManageEquipment} canApprove={editableSections.length > 0} onSaved={handleSaved} />
           ) : (

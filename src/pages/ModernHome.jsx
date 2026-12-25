@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 import * as LucideIcons from 'lucide-react'
-import { ArrowLeft } from 'lucide-react'
-import { colors, spacing, typography, fonts, modern, borders } from '../designTokens'
+import { ArrowLeft, Bell, Settings as Cog } from 'lucide-react'
+import ImpersonationSelector from '../components/common/ImpersonationSelector'
+import { colors, spacing, typography, fonts, modern, borders, shadows, headerButton } from '../designTokens'
 import { menuConfig } from '../menuConfig'
 import { menuFor } from '../permissions'
 import { sidebarConfig } from '../sidebarConfig'
@@ -12,7 +13,6 @@ import { useModernInfo } from '../components/common/ModernInfo'
 import { getBlockColors, getSectionColors } from '../displayMode'
 import { formatInZone } from '../utils/timeZone'
 import Card from '../components/common/Card'
-import ImpersonationSelector from '../components/common/ImpersonationSelector'
 import Dashboard from './Dashboard'
 import ProjectSelectorPage from './ProjectSelectorPage'
 import CastCrewPage from './CastCrewPage'
@@ -51,6 +51,27 @@ const iconFor = (label, size, color) => {
   return Icon ? <Icon size={size} color={color} /> : null
 }
 
+// Each icon has its own small move. Played on hover (computer), on press (phone), and once when the screen opens.
+const move = (keyframes) => ({
+  rest: { x: 0, y: 0, rotate: 0, scale: 1 },
+  play: { ...keyframes, transition: { duration: modern.iconMoveSeconds, ease: 'easeInOut' } },
+  tap: { ...keyframes, transition: { duration: modern.iconMoveSeconds, ease: 'easeInOut' } },
+})
+const ICON_MOVES = {
+  Projects: move({ rotate: [0, -8, 8, -4, 0] }),
+  Rehearsals: move({ rotate: [0, -12, 6, 0], y: [0, -2, 0, 0] }),
+  Calendars: move({ rotate: [0, -7, 7, 0], y: [0, -3, 0, 0] }),
+  Communications: move({ y: [0, -5, 0], rotate: [0, -4, 0] }),
+  Resources: move({ rotate: [0, 15, -15, 0] }),
+  Equipment: move({ y: [0, -6, 0, -3, 0] }),
+  Settings: move({ rotate: [0, 90] }),
+  Bell: move({ rotate: [0, -18, 16, -12, 8, 0] }), // rings
+}
+const WAVE_HEADER = 2 // the bell and the cog go first in the wave, then the blocks
+const iconMove = (label) => ICON_MOVES[label]
+// The block itself only passes the "play / tap" signal down to its icon (and shrinks a little when pressed)
+const TILE_VARIANTS = { rest: {}, play: {}, tap: { scale: 0.97 } }
+
 const zoom = { duration: modern.zoomSeconds, ease: modern.zoomEase }
 const outline = (color) => `inset 0 0 0 ${modern.tileBorderWidth} ${color}` // framer keeps this crisp while the block scales
 
@@ -58,12 +79,34 @@ const ModernHome = () => {
   const { impersonatedRole } = useImpersonation()
   const { currentProject } = useAppContext()
   const info = useModernInfo(currentProject)
-  // The block screen IS the dashboard, so there is no Dashboard block; Settings goes last
-  const items = useMemo(() => {
+  // The block screen IS the dashboard, so there is no Dashboard block.
+  // Settings is the cog in the header card instead of a block of its own.
+  const { items, settingsItem } = useMemo(() => {
     const all = menuFor(menuConfig, impersonatedRole).filter((i) => i.label !== 'Dashboard')
-    return [...all.filter((i) => i.label !== 'Settings'), ...all.filter((i) => i.label === 'Settings')]
+    return { items: all.filter((i) => i.label !== 'Settings'), settingsItem: all.find((i) => i.label === 'Settings') }
   }, [impersonatedRole])
   const [open, setOpen] = useState(null)       // the block that is open (a menu item)
+  // Icons move once, one after another, when the screen opens (not at all with "reduce motion")
+  const calm = useReducedMotion()
+  const [wave, setWave] = useState(-1)
+  // The wave runs top to bottom: bell, cog, then the blocks row by row. It runs again every time the
+  // home screen comes back (after closing a block), once the block has finished shrinking away.
+  const firstWave = useRef(true)
+  useEffect(() => {
+    if (calm || open) return undefined
+    const count = items.length + WAVE_HEADER
+    const start = modern.waveStartMs + (firstWave.current ? 0 : modern.zoomSeconds * 1000)
+    firstWave.current = false
+    const timers = Array.from({ length: count }, (_, i) => setTimeout(() => setWave(i), start + i * modern.waveGapMs))
+    timers.push(setTimeout(() => setWave(-1), start + count * modern.waveGapMs + modern.iconMoveSeconds * 1000))
+    return () => { timers.forEach(clearTimeout); setWave(-1) }
+  }, [items.length, calm, open]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Safety net: a menu page that was added to the normal layout but not to PAGES above would open blank here
+  useEffect(() => {
+    if (!import.meta.env.DEV) return
+    const paths = [...items, settingsItem].filter(Boolean).flatMap((i) => (i.submenu ? i.submenu.map((s) => s.path) : [i.path]))
+    paths.filter((p) => p && !PAGES[p]).forEach((p) => console.warn(`Modern layout: "${p}" is in the menu but missing from PAGES in ModernHome.jsx`))
+  }, [items, settingsItem])
   const [subPage, setSubPage] = useState(null) // for blocks with a list of pages: the page picked
   const [ready, setReady] = useState(false)    // the zoom has landed: the page may show
   const [loaded, setLoaded] = useState(false)  // the page is mounted (only after the zoom, so the zoom never stutters)
@@ -81,6 +124,25 @@ const ModernHome = () => {
     isOpen.current = true
     setSubPage(null); setReady(false); setLoaded(false)
     setOpen(item)
+    setExplain(null)
+    info.markSeen(item.label) // opening a block clears its "new" badge
+  }
+  // Tapping a badge (hover on a computer) says what the number counts
+  const [explain, setExplain] = useState(null)
+  useEffect(() => {
+    if (!explain) return undefined
+    const away = (e) => { if (!e.target.closest?.('[data-badge]')) setExplain(null) }
+    document.addEventListener('pointerdown', away)
+    return () => document.removeEventListener('pointerdown', away)
+  }, [explain])
+  const BADGE_WORDS = {
+    Calendars: ['new event', 'new events', 'added to the calendar'],
+    Communications: ['new message', 'new messages', 'sent'],
+    Equipment: ['new request', 'new requests', 'in Exchange'],
+  }
+  const explainText = (label, count) => {
+    const [one, many, where] = BADGE_WORDS[label] || ['new item', 'new items', '']
+    return `${count} ${count === 1 ? one : many} ${where} since you last opened ${label}.`
   }
   const close = () => window.history.back()
   const zoomLanded = () => { if (isOpen.current) { setLoaded(true); setReady(true) } }
@@ -127,12 +189,32 @@ const ModernHome = () => {
   return (
     <div style={{ minHeight: '100vh', background: colors.background, fontFamily: fonts.primary }}>
       <div style={{ maxWidth: modern.maxWidth, margin: '0 auto', padding: spacing.sm }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm, margin: `${spacing.xs} 0 ${spacing.sm}` }}>
-          <div style={{ ...typography.h2, color: colors.darkBurgundy, overflowWrap: 'anywhere', minWidth: 0 }}>
+        {/* Header card: a fully colored block with white text: project name, role switcher, bell, and the Settings cog */}
+        <div style={{
+          display: 'flex', alignItems: 'center', gap: spacing.xs, height: modern.headerHeight, marginBottom: modern.gap,
+          padding: `0 ${spacing.sm}`, boxSizing: 'border-box', borderRadius: modern.tileRadius,
+          background: colors.headerBgMobile, color: colors.headerTextMobile,
+        }}>
+          <span style={{ flex: 1, minWidth: 0, ...typography.h3, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {currentProject?.name}
-          </div>
-          {/* Same role switcher as the normal header (for testing what each role sees) */}
-          <ImpersonationSelector />
+          </span>
+          <ImpersonationSelector isMobile />
+          <motion.button type="button" aria-label="Notifications"
+            variants={{ rest: {}, play: {}, tap: {} }} animate={wave === 0 ? 'play' : 'rest'} whileHover="play" whileTap="tap"
+            style={{ display: 'flex', padding: headerButton.paddingMobile, border: 'none', background: 'none', cursor: 'pointer', color: colors.headerTextMobile }}>
+            <motion.span variants={calm ? undefined : iconMove('Bell')} style={{ display: 'flex', transformOrigin: '50% 10%' }}>
+              <Bell size={headerButton.iconSize} />
+            </motion.span>
+          </motion.button>
+          {settingsItem && (
+            <motion.button layoutId={`block-${settingsItem.label}`} type="button" aria-label="Settings" onClick={() => openBlock(settingsItem)} transition={zoom}
+              variants={{ rest: {}, play: {}, tap: {} }} animate={wave === 1 ? 'play' : 'rest'} whileHover="play" whileTap="tap"
+              style={{ display: 'flex', padding: headerButton.paddingMobile, border: 'none', background: 'none', cursor: 'pointer', color: colors.headerTextMobile }}>
+              <motion.span variants={calm ? undefined : iconMove('Settings')} style={{ display: 'flex' }}>
+                <Cog size={headerButton.iconSize} />
+              </motion.span>
+            </motion.button>
+          )}
         </div>
 
         {(next || message) && (
@@ -162,22 +244,36 @@ const ModernHome = () => {
         )}
 
         <div style={{ display: 'grid', gridTemplateColumns: `repeat(${modern.columns}, minmax(0, 1fr))`, gap: modern.gap }}>
-          {items.map((item) => {
-            const slim = item.label === 'Settings' // Settings is one slim block across the bottom
+          {items.map((item, index) => {
             const color = accentFor(item.label)
             const count = info.badges[item.label]
             return (
               <motion.button key={item.label} layoutId={`block-${item.label}`} type="button" onClick={() => openBlock(item)}
-                style={{
-                  ...tile, boxShadow: outline(color),
-                  ...(slim ? { gridColumn: '1 / -1', height: modern.settingsTileHeight, flexDirection: 'row', justifyContent: 'flex-start' } : {}),
-                }}
-                whileTap={{ scale: 0.97 }} transition={zoom}>
-                <motion.span layout="position" style={{ display: 'flex', flexDirection: slim ? 'row' : 'column', alignItems: 'center', gap: spacing.xs }}>
-                  {iconFor(item.label, modern.iconSize, color)}
+                style={{ ...tile, boxShadow: outline(color) }}
+                variants={TILE_VARIANTS} animate={wave === index + WAVE_HEADER ? 'play' : 'rest'} whileHover="play" whileTap="tap" transition={zoom}>
+                <motion.span layout="position" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: spacing.xs }}>
+                  <motion.span variants={calm ? undefined : iconMove(item.label)} style={{ display: 'flex' }}>
+                    {iconFor(item.label, modern.iconSize, color)}
+                  </motion.span>
                   <span style={{ fontSize: typography.body.fontSize, fontWeight: 700 }}>{item.label}</span>
                 </motion.span>
-                {count > 0 && <span style={badge(color)} aria-label={`${count} new`}>{count}</span>}
+                {count > 0 && (
+                  <span data-badge role="button" tabIndex={0} style={badge(color)} aria-label={explainText(item.label, count)} title={explainText(item.label, count)}
+                    onClick={(e) => { e.stopPropagation(); setExplain(explain === item.label ? null : item.label) }}
+                    onKeyDown={(e) => { if (e.key === 'Enter') { e.stopPropagation(); setExplain(explain === item.label ? null : item.label) } }}>
+                    {count}
+                  </span>
+                )}
+                {count > 0 && explain === item.label && (
+                  <span data-badge role="tooltip" style={{
+                    position: 'absolute', top: `calc(${spacing.xs} + ${modern.badgeSize} + ${spacing.xs})`, right: spacing.xs, zIndex: 5,
+                    width: modern.bubbleWidth, boxSizing: 'border-box', padding: spacing.xs, textAlign: 'left',
+                    background: colors.white, border: borders.subtle, borderRadius: borders.radius.button, boxShadow: shadows.hover,
+                    color: colors.textPrimary, ...typography.tiny,
+                  }}>
+                    {explainText(item.label, count)}
+                  </span>
+                )}
               </motion.button>
             )
           })}

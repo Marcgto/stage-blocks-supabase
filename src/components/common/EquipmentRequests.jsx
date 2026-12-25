@@ -137,33 +137,38 @@ const EquipmentRequests = ({ currentProject, requests, offers, interests, sectio
         <Button onClick={() => setForm({})}>+ Add</Button>
       </div>
 
-      <Card>
-        {posts.length === 0 ? <p style={{ color: colors.textMuted, margin: 0 }}>Nothing offered or wanted yet.</p> : (
-          <>
-            <div style={{ ...gridRow, color: colors.textMuted, ...typography.tiny }}>
-              <span />
-              <span>Item</span>
-              <span />
-              <span>Who</span>
+      {/* Two cards, one per kind of post */}
+      {[
+        { title: 'I want', list: posts.filter((p) => !p.isOffer), empty: 'Nothing wanted yet.' },
+        { title: 'I have', list: posts.filter((p) => p.isOffer), empty: 'Nothing offered yet.' },
+      ].map(({ title, list, empty }) => (
+        <Card key={title}>
+          <div style={{ color: colors.darkBurgundy, ...typography.body, fontWeight: 700 }}>{title} ({list.length})</div>
+          {list.length === 0 ? <p style={{ color: colors.textMuted, margin: `${cards.content.elementGap} 0 0` }}>{empty}</p> : (
+            <div style={{ marginTop: cards.content.elementGap }}>
+              <div style={{ ...gridRow, color: colors.textMuted, ...typography.tiny }}>
+                <span />
+                <span>Item</span>
+                <span>Who</span>
+              </div>
+              {list.map((post) => {
+                const cover = post.photos?.[0] && photoLinks[post.photos[0].path]
+                return (
+                  <button key={post.id} type="button" onClick={() => { setError(''); setOpenId(post.id) }}
+                    style={{ ...gridRow, width: '100%', minHeight: equipment.rowHeight, border: 'none', borderTop: borders.subtle, background: 'none', cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit', color: colors.textPrimary, ...typography.small }}>
+                    {cover ? <img src={cover} alt="" style={thumbStyle} /> : <span style={thumbStyle} />}
+                    <span style={{ ...oneLine, fontWeight: 600 }}>
+                      {post.title}
+                      {post.count > 0 && <span style={{ color: colors.textMuted, fontWeight: 400 }}> ({post.count})</span>}
+                    </span>
+                    <span style={oneLine}>{person(post, false)}</span>
+                  </button>
+                )
+              })}
             </div>
-            {posts.map((post) => {
-              const cover = post.photos?.[0] && photoLinks[post.photos[0].path]
-              return (
-                <button key={post.id} type="button" onClick={() => { setError(''); setOpenId(post.id) }}
-                  style={{ ...gridRow, width: '100%', minHeight: equipment.rowHeight, border: 'none', borderTop: borders.subtle, background: 'none', cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit', color: colors.textPrimary, ...typography.small }}>
-                  {cover ? <img src={cover} alt="" style={thumbStyle} /> : <span style={thumbStyle} />}
-                  <span style={{ ...oneLine, fontWeight: 600 }}>
-                    {post.title}
-                    {post.count > 0 && <span style={{ color: colors.textMuted, fontWeight: 400 }}> ({post.count})</span>}
-                  </span>
-                  {badge(post.isOffer)}
-                  <span style={oneLine}>{person(post, false)}</span>
-                </button>
-              )
-            })}
-          </>
-        )}
-      </Card>
+          )}
+        </Card>
+      ))}
 
       <Modal isOpen={!!open} onClose={() => setOpenId(null)} title={open?.title}>
         {open && details(open)}
